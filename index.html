@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FORMA - AI 3D Studio</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="studio.css">
+
+  <script type="importmap">
+{
+    "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./vendor/three-examples/jsm/"
+    }
+}
+</script>
+</head>
+
+<body>
+
+    <div id="app">
+
+        <header class="topbar">
+            <div class="logo"><svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7 13 1 24 7 13 13 2 7V20L13 27V13M24 7V20L13 27M2 13L13 20 24 13"/></svg>FORMA</div>
+
+            
+
+            <div class="top-actions">
+                <select id="addMesh" aria-label="Add mesh" title="Add mesh (Shift+A)">
+                    <option value="">+ Add mesh</option><option value="Box">Cube</option>
+                    <option>Sphere</option><option>Cylinder</option><option>Cone</option><option>Torus</option><option>Plane</option>
+                </select>
+                <button id="saveProjectBtn">Save</button>
+                <button id="loadProjectBtn">Open</button>
+                <button id="newProjectBtn">New</button>
+                <button id="importBtn">Import Image</button>
+                <button id="generateBtn">Generate 3D</button>
+                <button id="exportBtn">Export GLB</button>
+            </div>
+        </header>
+
+        <div class="main-layout">
+
+            <aside class="left-sidebar">
+                <h3>Reconstruction</h3>
+                <label class="choice"><input type="checkbox" id="offline" checked> Run locally</label>
+                <section id="localOptions">
+                    <div class="mode"><button id="quality" aria-pressed="true">Quality</button><button id="quick" aria-pressed="false">Fast</button></div>
+                    <input type="checkbox" id="fastMode" hidden>
+                    <p id="qualityNote">Full precision &middot; Fine mesh</p>
+                    <label class="choice"><input type="checkbox" id="photoDetail" checked> Photo texture</label>
+                    <label class="choice"><input type="checkbox" id="automatic" checked> Auto generate</label>
+                    <p class="hint">Turn off Auto generate to edit the cutout first.</p>
+                    <button id="refine" hidden>Edit last cutout</button>
+                    <p id="localStatus" role="status">Ready on this PC</p>
+                </section>
+                <div id="cloud" hidden>
+                <p id="backendStatus" role="status"></p>
+                <button id="configureBackend">Connect Kaggle</button>
+                <button id="checkBackend">Check connection</button></div>
+                <h3 class="sidebar-bottom">Studio light</h3><label class="exposure">Brightness <output id="lightValue">100%</output><input id="light" type="range" min="55" max="180" value="100"></label>
+                <div class="backdrops">Backdrop
+                    <button aria-label="Midnight" data-bg="#151b30" aria-pressed="true"></button>
+                    <button aria-label="Slate" data-bg="#48566a"></button>
+                    <button aria-label="Sand" data-bg="#b5a696"></button>
+                    <button aria-label="Porcelain" data-bg="#edf1f4"></button>
+                </div>
+                <label class="choice"><input type="checkbox" id="showGrid" checked> Ground grid</label>
+                <h3 class="sidebar-bottom">Presentation</h3>
+                <label class="choice"><input type="checkbox" id="spin"> Turntable</label>
+                <label class="choice"><input type="checkbox" id="clean"> Hide edit handles</label>
+                <button id="snapshot" title="Save the viewport without the grid or edit handles">Save PNG</button>
+            </aside>
+
+            <main class="viewport">
+
+                <div class="viewport-header">
+                    <select id="angle" aria-label="Camera view">
+                        <option value="free">Perspective</option><option>Front</option><option>Right</option><option>Top</option><option value="Isometric">Three-quarter</option>
+                    </select>
+
+                    <div class="viewport-tools">
+
+                        <button id="solidBtn" class="view-mode active">Solid</button>
+                        <button id="wireframeBtn" class="view-mode">Wireframe</button>
+                        <button id="zoomInBtn" class="view-mode">Zoom +</button>
+                        <button id="zoomOutBtn" class="view-mode">Zoom -</button>
+                        <button id="resetViewBtn" class="view-mode">Reset View</button>
+                    </div>
+                </div>
+
+                <div class="viewport-content" id="viewport">
+
+                    <div class="welcome-content" id="welcomeContent">
+                        <div class="welcome-icon"><svg viewBox="0 0 120 104" width="114" fill="none" stroke="currentColor" stroke-width="1.6">
+<path d="M60 6 108 31 108 75 60 100 12 75 12 31Z" fill="#8975ff22"/><path d="M12 31 60 56 108 31M60 56V100M28 23 76 48V92M44 14 92 39V83M92 23 44 48V92M76 14 28 39V83M12 46 60 71 108 46M12 61 60 86 108 61"/><path d="M94 1V25M82 13H106" stroke="#fff" stroke-width="3"/></svg></div>
+                        <section class="intro">
+                            <strong>FORMA &nbsp; / &nbsp; 3D STUDIO</strong>
+                            <h1>One photo.<br><em>New dimensions.</em></h1>
+                            <p>Drop a photo here to build a 3D model, or start with a shape and make it your own.</p>
+                            <div class="start-actions"><button id="startImportBtn">Import image &nbsp; ↗</button><button id="sample">Explore sample</button></div>
+                            <small>JPG &nbsp; / &nbsp; PNG &nbsp; / &nbsp; WEBP</small>
+                        </section>
+                        <div class="launchpad">
+                            <button data-start="Box"><b>◇ &nbsp; Model from scratch</b><span>Start with a cube</span></button>
+                            <button data-start="open"><b>▱ &nbsp; Open project</b><span>Continue a .forma scene</span></button>
+                            <button data-start="settings"><b>☷ &nbsp; Import settings</b><span>Quality, texture and cutout</span></button>
+                        </div>
+                    </div>
+
+                    
+<div class="image-preview hidden" id="imagePreview">
+    <img id="previewImage" alt="Selected photo" hidden>
+    <div id="cutoutHead"><strong id="progress" role="status"></strong><span id="imageName"></span></div>
+    <div id="workArea"><canvas id="subject" hidden></canvas></div>
+    <fieldset id="maskTools" hidden>
+        <button data-brush="erase" aria-pressed="true">Erase</button><button data-brush="restore" aria-pressed="false">Restore</button>
+        <input type="range" aria-label="Brush diameter" id="brush" min="5" max="100" value="32">
+        <button id="undoMask">Undo</button><button id="resetMask">Reset</button><button id="keepAll">Keep all</button>
+    </fieldset>
+    <div class="preview-actions"><button id="changeImageBtn">Change image</button>
+    <button id="removeImageBtn">Cancel</button><button id="buildSubject">Generate 3D</button></div>
+</div>
+
+
+                </div>
+
+                <div class="viewport-footer">
+                    <span>Ready</span>
+                    <span id="resolution"></span>
+                </div>
+
+            </main>
+
+            <aside class="right-sidebar">
+
+                <h3>Inspector</h3>
+
+                <div class="property-section">
+                    <h4>Scene outliner</h4>
+                    <div id="objectList"></div>
+                </div>
+                <div class="property-section" id="editPanel">
+                    <fieldset id="meshFields" disabled>
+                        <legend>Transform</legend>
+                        <div id="toolModes"></div><div id="vectors"></div>
+                        <label><input type="checkbox" id="snap"> Snap to increments</label>
+                        <small>0.25 units · 15° · 0.1 scale</small>
+                        <h4>Material</h4>
+                        <label>Base color <input type="color" id="baseColor"></label>
+                        <label>Roughness <input type="range" min="0" max="1" step=".01" id="roughness"></label>
+                        <label>Metallic <input type="range" min="0" max="1" step=".01" id="metalness"></label>
+                    </fieldset>
+                </div>
+
+                <div class="property-section">
+                    <fieldset id="orientation" disabled>
+                        <legend>Rotation</legend>
+                        <button id="upright" hidden>Fix old TripoSR orientation</button>
+                        <button data-axis="x">X +90&deg;</button>
+                        <button data-axis="y">Y +90&deg;</button>
+                        <button data-axis="z">Z +90&deg;</button>
+                        <button id="resetRotation">Reset rotation</button>
+                    </fieldset>
+                    <h4>Mesh details</h4>
+
+                    <p>Name: <span id="modelName">Test Cube</span></p>
+                    <p>Geometry: <span id="modelGeometry">Box</span></p>
+                    <p>Vertices: <span id="vertexCount">0</span></p>
+                    <p>Triangles: <span id="triangleCount">0</span></p>
+                    <p>Display: <span id="displayMode">Solid</span></p>
+                    <p>Selected: <span id="selectedObject">None</span></p>
+                </div>
+
+                <div class="property-section">
+                    <h4>Transform</h4>
+
+                    <button id="moveBtn" disabled>Move</button>
+                    <button id="rotateBtn" disabled>Rotate</button>
+                    <button id="scaleBtn" disabled>Scale</button>
+
+                    <p id="transformStatus">Select an object first</p>
+                </div>
+
+                </aside>
+
+        </div>
+
+        <footer class="statusbar">
+            <span><span id="engineStatus">Local engine</span></span>
+            <span>Shift A &nbsp; Add &emsp; G &nbsp; Move &emsp; R &nbsp; Rotate &emsp; S &nbsp; Scale &emsp; Shift D &nbsp; Duplicate &emsp; F &nbsp; Frame</span>
+        </footer>
+
+    </div>
+
+    <!-- RENAME OBJECT MODAL -->
+    <div id="renameModal" class="rename-modal hidden">
+
+        <div class="rename-modal-content">
+
+            <h3>Rename Object</h3>
+
+            <input
+                type="text"
+                id="renameInput"
+                placeholder="Enter new object name"
+            >
+
+            <div class="rename-modal-buttons">
+                <button id="cancelRenameBtn">Cancel</button>
+                <button id="confirmRenameBtn">Rename</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <dialog id="connection">
+        <form id="credentials">
+            <h2>Connect Kaggle</h2>
+            <label>Current ngrok URL<input id="tunnel" type="url" required placeholder="https://your-tunnel.ngrok-free.app"></label>
+            <label>FORMA API key<input id="secret" type="password" required autocomplete="off"></label>
+            <p>Use your own tunnel and the FORMA key you entered in Kaggle. Keep your ngrok token in Kaggle. This connection lasts until you quit FORMA.</p>
+            <output id="feedback" role="status"></output>
+            <div><button type="button" id="dismiss">Cancel</button> <button id="connectNow">Test &amp; connect</button></div>
+        </form>
+    </dialog>
+    <script type="module" src="renderer.js"></script>
+
+</body>
+</html>

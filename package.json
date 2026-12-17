@@ -1,0 +1,69 @@
+{
+  "name": "forma",
+  "version": "1.0.0",
+  "description": "FORMA - AI Image to 3D Model Desktop Application",
+  "main": "main.js",
+  "scripts": {
+    "start": "set ELECTRON_RUN_AS_NODE=&& electron .",
+    "test": "set ELECTRON_RUN_AS_NODE=&& electron verify.cjs",
+    "build": "electron-builder --win"
+  },
+  "keywords": [
+    "AI",
+    "3D",
+    "Image-to-3D",
+    "FORMA"
+  ],
+  "author": "FORMA Development Team",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "isosurface": "^1.0.0",
+    "onnxruntime-node": "^1.22.0",
+    "three": "^0.187.0"
+  },
+  "build": {
+    "appId": "com.forma.ai3dstudio",
+    "productName": "FORMA AI 3D Studio",
+    "directories": {
+      "output": "dist",
+      "app": "."
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "style.css",
+      "studio.css",
+      "studio.js",
+      "modeling.js",
+      "renderer.js",
+      "local-engine.cjs",
+      "mesh.glb",
+      "vendor/**/*",
+      "node_modules/three/build/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**/*",
+      "surface.js"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "FORMA-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "asar": false
+  }
+}

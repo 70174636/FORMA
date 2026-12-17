@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-*/
+.env*
+*.onnx
+*.exe
+*.zip
+*.bin
+*.log
+record.cjs
+FORMA-public/
+
