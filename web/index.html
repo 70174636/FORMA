@@ -42,6 +42,18 @@ h1{font-size:clamp(44px,11vw,68px)}.hero{padding:46px 0 32px}#art{max-height:340
 .btn{padding:12px 14px;font-size:14px}p{margin-bottom:22px}.demo{padding:40px 0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes formaDraw{from{stroke-dashoffset:145}to{stroke-dashoffset:0}}
+  @keyframes formaEnter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes formaBloom{from{opacity:0;transform:scale(.77) rotate(-14deg)}to{opacity:1;transform:none}}
+  .brand svg path,.logo svg path{stroke-dasharray:145;animation:formaDraw 1.15s cubic-bezier(.2,.75,.24,1) both}
+  .hero>div:first-child>*,.intro>*,.launchpad{animation:formaEnter .65s cubic-bezier(.2,.85,.2,1) backwards}
+  .hero h1,.intro h1{animation-delay:.08s}
+  .hero p,.intro p{animation-delay:.15s}
+  .actions,.start-actions,.intro small{animation-delay:.22s}
+  .launchpad{animation-delay:.3s}
+  .welcome-icon img{animation:formaBloom 1.1s cubic-bezier(.16,.85,.22,1) both}
+}
 </style>
 </head>
 <body>
@@ -87,6 +99,34 @@ knot.rotation.set(.48,0,-.46);
 image.replaceWith(c);c.id='art';c.setAttribute('aria-label',image.alt);c.tabIndex=0;
 document.querySelector('#hint').textContent='Drag to rotate  ·  Torus knot';
 function render(){renderer.render(scene,camera)}
+const initial=knot;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let animation,start;
+function finishIntro(){
+    cancelAnimationFrame(animation);
+    initial.rotation.set(.48,0,-.46);
+    initial.scale.setScalar(1);
+    initial.children[0].material.opacity=.14;
+    render();
+    for(const name of ['pointerdown','keydown'])document.removeEventListener(name,finishIntro,true);
+    motion.removeEventListener('change',finishIntro);
+}
+function reveal(now){
+    start??=now;
+    const t=Math.min(1,(now-start)/1450);
+    if(t===1)return finishIntro();
+    const rest=(1-t)**3;
+    initial.rotation.set(.48-.85*rest,-2.25*rest,-.46+.45*rest);
+    initial.scale.setScalar(1-.32*rest);
+    initial.children[0].material.opacity=.14+.54*rest;
+    render();
+    animation=requestAnimationFrame(reveal);
+}
+if(!motion.matches){
+    for(const name of ['pointerdown','keydown'])document.addEventListener(name,finishIntro,true);
+    motion.addEventListener('change',finishIntro);
+    animation=requestAnimationFrame(reveal);
+}
 new ResizeObserver(()=>{
 if(!c.clientHeight)return;
 camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();

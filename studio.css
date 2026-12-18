@@ -1,3 +1,15 @@
+@media(prefers-reduced-motion:no-preference){
+  @keyframes formaDraw{from{stroke-dashoffset:145}to{stroke-dashoffset:0}}
+  @keyframes formaEnter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes formaBloom{from{opacity:0;transform:scale(.77) rotate(-14deg)}to{opacity:1;transform:none}}
+  .brand svg path,.logo svg path{stroke-dasharray:145;animation:formaDraw 1.15s cubic-bezier(.2,.75,.24,1) both}
+  .hero>div:first-child>*,.intro>*,.launchpad{animation:formaEnter .65s cubic-bezier(.2,.85,.2,1) backwards}
+  .hero h1,.intro h1{animation-delay:.08s}
+  .hero p,.intro p{animation-delay:.15s}
+  .actions,.start-actions,.intro small{animation-delay:.22s}
+  .launchpad{animation-delay:.3s}
+  .welcome-icon img{animation:formaBloom 1.1s cubic-bezier(.16,.85,.22,1) both}
+}
 :root{--accent:#8caaff;--action:#8caaff;--panel:#11172a;--edge:#29324a;--muted:#a9b7d4}
 body{color:#eef4f6;background:#151b30}
 .topbar,.statusbar{background:#0c1121}
