@@ -7,7 +7,7 @@ module.exports=async function compute(req,res){
     const offline=()=>res.status(503).json({error:'GPU backend offline. Use Windows or browser processing.'});
     if(req.method!=='POST')return res.status(405).end();
     if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return res.status(403).end();
-    if(!key||key.length<32||!url||!/^https:\/\/[a-z0-9-]+\.(ngrok-free\.(dev|app)|trycloudflare\.com)$/.test(url))return offline();
+    if(!key||key.length<32||!url||!/^https:\/\/[a-z0-9-]+\.ngrok-free\.(dev|app)$/.test(url))return offline();
     const hash=req.body?.sha256;
     if(!/^[a-f0-9]{64}$/.test(hash)||typeof hash!=='string')return res.status(400).end();
     try{

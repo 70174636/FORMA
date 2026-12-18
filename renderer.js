@@ -1401,6 +1401,7 @@ if (loadProjectBtn) {
     // ANIMATION LOOP
     function animate() {
         requestAnimationFrame(animate);
+        if(window.formaAPI.browser&&!imagePreview.classList.contains('hidden'))return;
         controls.update();
         renderer.render(scene, camera);
     }
@@ -1422,7 +1423,7 @@ if (loadProjectBtn) {
     const retryMask=document.createElement('button');
     retryMask.textContent='Retry detection';
     retryMask.hidden=true;
-    if(window.formaAPI.webAI)changeImageBtn.before(retryMask);
+    if(window.formaAPI.browser)changeImageBtn.before(retryMask);
     retryMask.onclick=async()=>{
         if(busy||!selectedImagePath)return;
         try{await prepareCutout(true)}
@@ -1490,8 +1491,10 @@ if (loadProjectBtn) {
     }
     el('buildSubject').onclick=()=>generateBtn.click();
     // IMAGE IMPORT FUNCTION
+    let decodingImage=false;
     async function importImage(drop) {
-    if (busy) return;
+        if (busy||decodingImage) return;
+        decodingImage=true;
         try {
             const imagePath = typeof drop==='string' ? drop : await window.formaAPI.selectImage();
 
@@ -1537,11 +1540,11 @@ if (loadProjectBtn) {
         } catch (error) {
             if(error.name==='AbortError'){clearPreview();return}
             console.error('Image upload error:', error);
-            if(window.formaAPI.webAI&&selectedImagePath&&!imagePreview.classList.contains('hidden')){
+            if(window.formaAPI.browser&&selectedImagePath&&!imagePreview.classList.contains('hidden')){
                 showDetectionError(error);return;
             }
             alert(error.message||'Unable to load image. Please try again.');
-        }
+        }finally{decodingImage=false}
     }
 
     // IMAGE UPLOAD BUTTON EVENTS
@@ -1570,8 +1573,29 @@ if (loadProjectBtn) {
         if(window.formaAPI.volume && (!window.formaAPI.webAI||(fastMode.checked&&location.hostname==='forma-lite.example')))return outline();
         const {pixels,width,height}=source;
         const start=performance.now();
-        const {bytes,cached,engine,preview}=await window.formaAPI.local({pixels,width,height,fast:fastMode.checked});
+        const {bytes,cached,engine,preview,glb}=await window.formaAPI.local({pixels,width,height,fast:fastMode.checked});
         if(preview)return outline();
+        if(window.formaAPI.browser)progress.textContent='Loading 3D Model';
+        if(glb){
+            const parsed=await gltfLoader.parseAsync(glb,'');
+            const mesh=parsed.scene.getObjectByProperty('isMesh',true);
+            if(!mesh||!mesh.geometry.attributes.position?.count)throw Error('GPU returned an empty mesh.');
+            const geo=mesh.geometry;
+            if(!geo.attributes.normal)geo.computeVertexNormals();
+            const colors=geo.attributes.color;
+            if(colors?.isInterleavedBufferAttribute||colors?.normalized||colors?.itemSize===4){
+                const rgb=new Float32Array(colors.count*3);
+                for(let i=0;i<colors.count;i++)rgb.set([colors.getX(i),colors.getY(i),colors.getZ(i)],i*3);
+                geo.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+            }
+            if(!colors)throw Error('GPU mesh has no vertex colors.');
+            const map=el('photoDetail').checked?photoSurface(geo,source):null;
+            const material=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.88,side:THREE.DoubleSide});
+            await loadAIModel(null,new THREE.Mesh(geo,material));
+            geo.dispose();material.dispose();
+            el('localStatus').textContent='Generation Complete · GPU';
+            return;
+        }
         const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
         const [count,n]=new Uint32Array(buffer,0,2);
         if(!count || !n || n%3 || buffer.byteLength!==8+count*15+n*4) throw Error('Invalid local mesh.');
@@ -1589,7 +1613,7 @@ if (loadProjectBtn) {
         const mesh=new THREE.Mesh(geo,material);
         await loadAIModel(null,mesh);
         const seconds=((performance.now()-(window.formaAPI.timed?window.formaAPI.started:start))/1000).toFixed(1);
-        document.getElementById('localStatus').textContent=(cached?'Reused mesh':engine==='balanced'?'Fast · Fine mesh':engine==='fast'?'Fast':'Quality')+' | '+seconds+' s';
+        document.getElementById('localStatus').textContent=(window.formaAPI.browser?'Generation Complete · ':'')+(cached?'Reused mesh':engine==='balanced'?'Fast · Fine mesh':engine==='fast'?'Fast':'Quality')+' | '+seconds+' s';
         geo.dispose();material.dispose();
     }
 
@@ -1598,6 +1622,7 @@ if (loadProjectBtn) {
 
     if (generateBtn) {
         generateBtn.addEventListener('click', async () => {
+            if(busy)return;
 
             if (!selectedImagePath) {
                 importImage();

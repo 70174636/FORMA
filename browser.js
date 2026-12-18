@@ -14,7 +14,7 @@ if(!window.formaAPI){
             input.click();
         });
     }
-    let photo;
+    let photo,photoURL;
     function remember(file){
         photo=file;
         return file?.name;
@@ -23,12 +23,11 @@ if(!window.formaAPI){
         appName:'FORMA',onStage(){},
         droppedPath:remember,
         selectImage:async()=>remember(await choose('image/jpeg,image/png,image/webp')),
-        getImageData:()=>new Promise((resolve,reject)=>{
-            const reader=new FileReader();
-            reader.onload=()=>resolve(reader.result);
-            reader.onerror=()=>reject(reader.error);
-            reader.readAsDataURL(photo);
-        }),
+        getImageData:async()=>{
+            if(photoURL)URL.revokeObjectURL(photoURL);
+            photoURL=URL.createObjectURL(photo);
+            return photoURL;
+        },
         saveProject(project){
             const link=document.createElement('a');
             link.href=URL.createObjectURL(new Blob([JSON.stringify(project)],{type:'application/json'}));
@@ -49,21 +48,23 @@ if(!window.formaAPI){
     const ai=location.origin===endpoint||paired;
     if(ai){
         delete window.formaAPI.volume;
-        window.formaAPI.local=async({pixels,width,height,fast,maskOnly})=>{
+        window.formaAPI.local=async({pixels,width,height,fast,maskOnly,signal})=>{
             const mode=maskOnly?(fast?'mask':'maskHQ'):(fast?(paired?'balanced':'fast'):'original');
-            id('progress').textContent=maskOnly?'Selecting subject on this PC…':'TripoSR is building the 3D mesh. This can take several minutes…';
+            id('progress').textContent=maskOnly?'Processing Image':'Generating 3D Model';
             let response;
             try{
                 response=await fetch(endpoint+'/ai/'+mode+'/'+width+'/'+height,{
-                    method:'POST',headers:{'Content-Type':'application/octet-stream'},body:pixels
+                    method:'POST',signal,headers:{'Content-Type':'application/octet-stream'},body:pixels
                 });
             }catch{
+                signal.throwIfAborted();
                 const message=paired?'Run Start-FORMA-Web.cmd and allow local network access.':'Start FORMA AI on this PC or open '+endpoint;
                 id('localStatus').textContent=message;
                 throw Error(message);
             }
+            if(response.status===409)throw Error('Windows engine busy. Please retry shortly.');
             if(!response.ok)throw Error('Check the FORMA AI window on this PC and try again.');
-            return {bytes:new Uint8Array(await response.arrayBuffer()),engine:mode};
+            return {bytes:new Uint8Array(await response.arrayBuffer()),engine:mode,cached:response.headers.get('X-Forma-Cache')==='hit'};
         };
     }
     id('offline').parentElement.hidden=true;
@@ -110,7 +111,7 @@ if(!window.formaAPI){
             id('localStatus').textContent='AI pack ready';
         }
         const restore=(async()=>{
-            if(!window.showOpenFilePicker)return;
+            if(!window.showOpenFilePicker||location.hash==='#gpu')return;
             try{
                 remembered=await packHandle();
                 if(!remembered||modelFile)return;
@@ -156,7 +157,7 @@ if(!window.formaAPI){
                 modelFile=await stored('encoder')||await download('encoder',signal,report);
             }
         }
-        let recent;
+        const recent=new Map();
         window.formaAPI.local=async job=>{
             const controller=new AbortController();
             const signal=controller.signal;
@@ -180,10 +181,13 @@ if(!window.formaAPI){
             try{
 
                 signal.throwIfAborted();
-                if(!job.maskOnly){
+                {
+                    await restore;
                     const hash=await crypto.subtle.digest('SHA-256',job.pixels);
-                    key=[job.width,job.height,job.fast,!!desktopPack,...new Uint8Array(hash)].join(',');
-                    if(recent?.key===key)return {...recent.result,cached:true};
+                    key=[job.width,job.height,job.fast,!!desktopPack,classic,...new Uint8Array(hash)].join(',');
+                    signal.throwIfAborted();
+                    const entry=recent.get(!!job.maskOnly);
+                    if(entry?.key===key)return {...entry.result,cached:true};
                 }
                 if(job.maskOnly){
                     let clear=0;
@@ -199,6 +203,7 @@ if(!window.formaAPI){
                 worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
                 const result=await new Promise((resolve,reject)=>{
                     signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+                    if(!timed&&!job.maskOnly)timer=setTimeout(()=>reject(Error('Browser generation timed out. Try the Windows engine.')),600000);
                     if(job.maskOnly&&!timed)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),highFile?120000:30000);
                     worker.onerror=e=>reject(Error(e.message||'TripoSR stopped. Close other tabs and retry.'));
                     worker.onmessage=async({data})=>{
@@ -213,7 +218,7 @@ if(!window.formaAPI){
                     const compact=!job.maskOnly&&job.fast&&desktopPack?desktopPack.slice(1872661528):null;
                     worker.postMessage({...job,...assets,high,compact,file:job.maskOnly?null:modelFile});
                 });
-                if(!job.maskOnly)recent={key,result};
+                if(!result.fallback)recent.set(!!job.maskOnly,{key,result});
                 if(job.maskOnly)report(result.fallback?'Basic cutout · Review selection':'Subject detected');
                 return result;
             }catch(error){
@@ -239,8 +244,66 @@ if(!window.formaAPI){
         window.formaAPI.timed=!lite;
         id('qualityNote').textContent='TripoSR · Desktop quality';
         id('localStatus').textContent='Quality · TripoSR in browser';
-        document.querySelector('.intro p').textContent='Quality and Fast use TripoSR. Select FORMA-Desktop.forma-ai in Import settings to reuse your local models. Preview can estimate depth from the outline.';
+        document.querySelector('.intro p').textContent='Browser Quality downloads 1.86 GB on first use. Choose a desktop pack in Import settings to reuse your models.';
     }
+    const api=window.formaAPI;
+    api.browser=true;
+    const gpu=!ai&&location.origin==='https://forma-studio-3d.vercel.app'&&location.hash==='#gpu';
+    if(gpu){
+        api.timed=false;
+        api.gpu=true;
+        id('aiPack').previousElementSibling.hidden=true;
+        id('engineStatus').textContent='Cloud GPU';
+        document.querySelector('.intro p').textContent='Cloud mode sends your photo to the FORMA GPU service for reconstruction.';
+        id('localStatus').textContent='GPU · Connection checked on import';
+        id('qualityNote').textContent='TripoSR · GPU Quality';
+        id('quick').hidden=true;
+        id('quality').disabled=true;
+    }
+    if(!ai&&location.origin==='https://forma-studio-3d.vercel.app'){
+        const link=document.createElement('a');
+        link.textContent=gpu?'Use browser instead':'Use cloud GPU (uploads photo)';
+        link.href=gpu?'/studio/':'/studio/#gpu';
+        link.onclick=e=>{e.preventDefault();location.replace(link.href);location.reload()};
+        link.style.cssText='display:block;color:#a7c7ff;margin:12px 0';
+        document.querySelector('.intro small').after(link);
+        if(!gpu){
+            const pc=document.createElement('a');
+            pc.textContent='Use Windows engine · requires Start-FORMA-Web.cmd';
+            pc.href='/studio/#desktop';
+            pc.style.cssText=link.style.cssText;
+            pc.onclick=e=>{e.preventDefault();location.replace(pc.href);location.reload()};
+            link.after(pc);
+        }
+    }
+    const baseLocal=api.local;
+    let pending=false;
+    api.local=async job=>{
+        if(pending)throw Error('Generation is already running.');
+        pending=true;
+        const cancel=id('removeImageBtn'),ctrl=new AbortController();
+        const stop=()=>ctrl.abort(),started=performance.now();
+        const announce=message=>{id('progress').textContent=id('localStatus').textContent=message};
+        let timer;
+        try{
+            if(!gpu&&!ai)return await baseLocal(job);
+            cancel.disabled=false;
+            cancel.addEventListener('click',stop);
+            timer=setTimeout(()=>ctrl.abort(new DOMException('Generation timed out. Please retry.','TimeoutError')),gpu?480000:490000);
+            const result=gpu?await (await import('./engine/jobs.mjs')).gpuJob(job,ctrl.signal,announce):
+                await baseLocal({...job,signal:ctrl.signal});
+            ctrl.signal.throwIfAborted();
+            return result;
+        }catch(e){
+            const reason=ctrl.signal.aborted?ctrl.signal.reason:e;
+            announce(reason.name==='AbortError'?'Cancelled':reason.message);
+            throw reason;
+        }finally{
+            clearTimeout(timer);cancel.removeEventListener('click',stop);pending=false;
+            cancel.disabled=false;
+            console.info('FORMA timing',job.maskOnly?'cutout':'inference',Math.round(performance.now()-started),'ms');
+        }
+    };
     const style=document.createElement('style');
     style.textContent=`
     @media(max-width:950px){

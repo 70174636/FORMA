@@ -27,9 +27,12 @@ async function encode(image,file,layers){
         const model=await ort.InferenceSession.create(bytes,options);
         try{
             const inputs=Object.fromEntries(model.inputNames.map(k=>[k,values[k]]));
-            Object.assign(values,await model.run(inputs));
+            const outputs=await model.run(inputs);
+            for(const name of Object.keys(outputs))values[name]?.dispose();
+            Object.assign(values,outputs);
         }finally{await model.release()}
     }
+    for(const [name,t] of Object.entries(values))if(name!=='triplanes')t.dispose();
     return values.triplanes;
 }
 async function verified(blob,expected){

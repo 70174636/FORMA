@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080c1b">
 <title>FORMA — 3D modeling in your browser</title>
-<meta name="description" content="Create a 3D scene in FORMA, explore photo relief and watch the desktop AI reconstruction demo by Fiza Nadeem.">
+<meta name="description" content="Create a 3D scene in FORMA, use TripoSR and watch the desktop AI reconstruction demo by Fiza Nadeem.">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;color-scheme:dark}
@@ -109,14 +109,14 @@ h1{font-size:clamp(44px,11vw,68px)}.hero{padding:46px 0 32px}#art{max-height:340
 <section class="hero">
 <div><small>Browser-based 3D studio</small>
 <h1>From image<br>to <span>3D form.</span></h1>
-<p>Turn a photo into a raised surface, build with simple shapes and export your scene as a GLB. Start in your browser without installing anything.</p>
+<p>Turn one photo into an editable 3D model with TripoSR. Inspect the mesh, adjust the scene and export a GLB.</p>
 <div class="actions"><a class="btn primary" href="../">Launch Studio ↗</a><a class="btn" href="#demo">▷ &nbsp;Watch demo</a></div>
 </div>
 <figure><img id="art" src="../demo-input.png" alt="Blue and violet knotted 3D surface"><figcaption id="hint">FORMA &nbsp; / &nbsp; Torus knot</figcaption></figure>
 </section>
 <section class="demo" id="demo">
 <div><small>Desktop AI demo</small><h2>See the mesh take shape.</h2>
-<p>Watch the Windows app reconstruct a mesh from one image, reveal its wireframe and edit a second object. Full AI reconstruction runs on desktop with separate model weights.</p>
+<p>Watch the Windows app reconstruct a mesh from one image, reveal its wireframe and edit a second object. The browser can also run TripoSR using downloaded weights.</p>
 <a href="../FORMA-demo.webm" download>Download video ↓</a></div>
 <video controls playsinline preload="metadata" poster="../result.png" aria-label="Captioned desktop reconstruction demo" src="../FORMA-demo.webm"></video>
 </section>

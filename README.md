@@ -193,7 +193,7 @@ To build an offline installer from source, place the original encoder at `engine
 
 With Node.js, the project dependencies and the ONNX files above installed, double-click `Start-FORMA-AI.cmd`. Keep the terminal open. The local Studio runs at [127.0.0.1:41738](http://127.0.0.1:41738/). Choose **Quality** before importing a single object. The first reconstruction can take several minutes on CPU.
 
-The local Studio uses the desktop TripoSR engine. The public Studio runs TripoSR independently inside the browser. Only the local Studio can submit images to the local engine. Stop it with Ctrl+C in its terminal.
+The regular public Studio runs TripoSR in the browser. The Windows launcher also allows the paired Vercel tab to use the local engine. Stop it with Ctrl+C in its terminal. The optional cloud route uploads photos only when selected. See [engine choices, measurements and deployment](docs/compute.md).
 
 ## Credits
 

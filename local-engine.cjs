@@ -15,7 +15,7 @@ const session = name => ort.InferenceSession.create(modelPath(name), {
     enableCpuMemArena: false, enableMemPattern: false, graphOptimizationLevel: name==='tripo-int8'?'all':'basic',
     extra: {session: {disable_prepacking: '1'}}
 });
-const stage = label => process.stderr.write(label + '\n');
+const stage = label => process.stderr.write(label + ' @'+Math.round(process.uptime()*1000)+'ms\n');
 
 // Produces an editable alpha channel before reconstruction.
 const fs=require('fs');
@@ -82,7 +82,9 @@ async function build(pixels,w,h) {
     stage('Estimating 3D shape');
     const fast=process.argv[4]!=='original';
     const encoder=await session(fast?'tripo-int8':'image_to_triplanes');
+    stage('Encoder ready');
     const {triplanes}=await encoder.run({image:tensor(image,[1,3,512,512])});
+    stage('Inference finished');
     await encoder.release();
     const [batch,np,channels,H,W]=triplanes.dims;
     if(batch!==1||np!==3||channels!==40||H!==W) throw Error('Unexpected triplane shape '+triplanes.dims);
