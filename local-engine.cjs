@@ -88,7 +88,7 @@ async function build(pixels,w,h) {
     if(batch!==1||np!==3||channels!==40||H!==W) throw Error('Unexpected triplane shape '+triplanes.dims);
     const planes=triplanes.data;
     const decoder=await session('mlp');
-    const N=fast?112:178, grid=new Float32Array(N*N*N);
+    const N=process.argv[4]==='fast'?112:178, grid=new Float32Array(N*N*N);
     const chunk=8192, features=new Float32Array(chunk*120);
     // Bilinear grid_sample with align_corners=false, in XY, XZ, YZ order.
     function sample(u,v,p,index) {

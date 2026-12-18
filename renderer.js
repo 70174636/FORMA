@@ -1470,6 +1470,10 @@ if (loadProjectBtn) {
         fastMode.checked=fast;
         el('quality').setAttribute('aria-pressed',!timed&&!fast);
         el('quick').setAttribute('aria-pressed',!timed&&fast);
+        if(window.formaAPI.paired){
+            el('qualityNote').textContent=fast?'Fast · Fine mesh · Local models':'Full precision · Fine mesh';
+            return;
+        }
         if(timed){
             el('qualityNote').textContent='May only estimate depth from the outline';
             return;
@@ -1546,7 +1550,7 @@ if (loadProjectBtn) {
     const offline = document.getElementById('offline');
     const automatic = document.getElementById('automatic');
     const fastMode = document.getElementById('fastMode');
-    if(autoMode)qualityMode(true);
+    if(autoMode||window.formaAPI.paired)qualityMode(true);
     const progress = document.getElementById('progress');
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
@@ -1585,7 +1589,7 @@ if (loadProjectBtn) {
         const mesh=new THREE.Mesh(geo,material);
         await loadAIModel(null,mesh);
         const seconds=((performance.now()-(window.formaAPI.timed?window.formaAPI.started:start))/1000).toFixed(1);
-        document.getElementById('localStatus').textContent=(cached?'Reused mesh':engine==='fast'?'Fast':'Quality')+' | '+seconds+' s';
+        document.getElementById('localStatus').textContent=(cached?'Reused mesh':engine==='balanced'?'Fast · Fine mesh':engine==='fast'?'Fast':'Quality')+' | '+seconds+' s';
         geo.dispose();material.dispose();
     }
 

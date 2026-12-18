@@ -51,6 +51,14 @@ This archived example uses the earlier outline-based web editor. The transparent
 
 ## Try the model in your browser
 
+### Use the Windows engine with the live website
+
+With Node.js, project dependencies and the Windows models installed in `%LOCALAPPDATA%\FORMA-Models` (including `tripo-int8.onnx` for Fast), run **Start-FORMA-Web.cmd**. Keep its window open and allow local network access if prompted. The [paired Studio](https://forma-studio-3d.vercel.app/studio/#desktop) sends image pixels to the loopback service on this PC. Closing the launcher stops access. Only use this mode while you trust the hosted Studio. The regular website runs independently.
+
+Fast in paired mode uses the compact TripoSR encoder and a 178³ surface grid. Quality uses the full encoder. Timing depends on memory, CPU load and the image.
+
+### Browser only
+
 **Fast** is the web default and runs TripoSR. **Preview** targets a result within two minutes. It tries cached TripoSR files when available. If the model is missing or inference runs out of time, Studio builds an exportable textured preview from the subject outline. Its depth is estimated and the back is mirrored. Check the cutout and side view before presenting. Device speed and manual cutout edits can affect timing.
 
 **Optional local files** — To use a pack you already have, click **Load AI pack**, select `FORMA-Desktop.forma-ai`, then import your photo. The Studio reads the selected file on your device. Browsers supporting file handles can remember the selection. If permission expires, choose **Reconnect AI pack**. An internet connection is still needed to load the site.

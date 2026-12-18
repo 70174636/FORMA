@@ -2,6 +2,8 @@
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
 const {spawn}=require('node:child_process');
 const host='127.0.0.1:41738', local='http://'+host;
+const studio='https://forma-studio-3d.vercel.app';
+const web=process.argv.includes('--web');
 
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.glb':'model/gltf-binary','.webm':'video/webm','.forma':'application/json'};
 let busy=false;
@@ -18,8 +20,14 @@ http.createServer(async(req,res)=>{
         res.setHeader('X-Frame-Options','DENY');
         return fs.createReadStream(path.join(__dirname,file)).on('error',()=>res.destroy()).pipe(res);
     }
-    if(req.headers.origin!==local)return end(403);
-    const match=/^\/ai\/(maskHQ|mask|original|fast)\/(\d{1,4})\/(\d{1,4})$/.exec(req.url);
+    if(web && req.headers.origin===studio && req.url.startsWith('/ai/')){
+        res.setHeader('Access-Control-Allow-Origin',studio);
+        res.setHeader('Access-Control-Allow-Methods','POST');
+        res.setHeader('Access-Control-Allow-Headers','Content-Type');
+        res.setHeader('Access-Control-Allow-Private-Network','true');
+        if(req.method==='OPTIONS')return end(204);
+    }else if(req.headers.origin!==local)return end(403);
+    const match=/^\/ai\/(maskHQ|mask|original|balanced|fast)\/(\d{1,4})\/(\d{1,4})$/.exec(req.url);
     if(req.method!=='POST'||!match||req.headers['content-type']!=='application/octet-stream')return end(400);
     const [,mode,w,h]=match;
     if(!+w||!+h||w>1024||h>1024||Number(req.headers['content-length'])!==4*w*h)return end(400);
@@ -42,6 +50,6 @@ http.createServer(async(req,res)=>{
 }).listen(41738,'127.0.0.1',()=>{
     console.log('FORMA AI ready at '+local+' — keep this window open.');
     if(process.argv.includes('--open')&&process.platform==='win32'){
-        spawn('explorer.exe',[local+'/'],{stdio:'ignore',windowsHide:true});
+        spawn('explorer.exe',[web?studio+'/studio/#desktop':local+'/'],{stdio:'ignore',windowsHide:true});
     }
 });

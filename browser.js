@@ -45,11 +45,12 @@ if(!window.formaAPI){
         volume:buildVolume
     };
     const endpoint='http://127.0.0.1:41738';
-    const ai=location.origin===endpoint;
+    const paired=location.origin==='https://forma-studio-3d.vercel.app'&&location.hash==='#desktop';
+    const ai=location.origin===endpoint||paired;
     if(ai){
         delete window.formaAPI.volume;
         window.formaAPI.local=async({pixels,width,height,fast,maskOnly})=>{
-            const mode=maskOnly?(fast?'mask':'maskHQ'):(fast?'fast':'original');
+            const mode=maskOnly?(fast?'mask':'maskHQ'):(fast?(paired?'balanced':'fast'):'original');
             id('progress').textContent=maskOnly?'Selecting subject on this PC…':'TripoSR is building the 3D mesh. This can take several minutes…';
             let response;
             try{
@@ -57,7 +58,7 @@ if(!window.formaAPI){
                     method:'POST',headers:{'Content-Type':'application/octet-stream'},body:pixels
                 });
             }catch{
-                const message='Start FORMA AI on this PC or open '+endpoint;
+                const message=paired?'Run Start-FORMA-Web.cmd and allow local network access.':'Start FORMA AI on this PC or open '+endpoint;
                 id('localStatus').textContent=message;
                 throw Error(message);
             }
@@ -81,6 +82,13 @@ if(!window.formaAPI){
         id('localStatus').textContent='Local AI · Quality';
         document.querySelector('.intro p').textContent='TripoSR · Build a 3D mesh on this PC. Keep the FORMA AI engine running while you work.';
 
+    }
+    if(paired){
+        window.formaAPI.paired=true;
+        id('engineStatus').textContent='FORMA Web · Windows engine';
+        id('localStatus').textContent='TripoSR · This PC';
+        id('qualityNote').textContent='Fast · Fine mesh · Local models';
+        document.querySelector('.intro p').textContent='Keep Start-FORMA-Web.cmd open. This tab uses the Windows AI engine on this computer.';
     }
     if(!ai){
         let modelFile,desktopPack;
