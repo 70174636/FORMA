@@ -8,7 +8,7 @@ const hashes={
     'mlp.onnx':'49412FF9C66AEBDD472E967F7C47B045BA3124EE5EC58520E9ED35010E163F76'
 };
 export async function openPack(file){
-    if(file.size!==1694013520)throw Error('Choose the complete FORMA-AI.forma-ai file.');
+    if(![1694013520,2309658710].includes(file.size))throw Error('Choose a complete FORMA AI pack.');
     let offset=0;
     const checked=new Map();
     for(const [name,expected] of Object.entries(hashes)){
@@ -20,7 +20,7 @@ export async function openPack(file){
         offset+=sizes[name];
     }
     for(const [name,data] of checked)saved.set(name,data);
-    return file.slice(offset);
+    return file.slice(offset,1694013520);
 }
 const gzip=location.hostname.endsWith('.vercel.app')&&typeof DecompressionStream==='function';
 const compressed=name=>gzip&&name.endsWith('.wasm');

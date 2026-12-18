@@ -8,11 +8,17 @@ async function main(){
     const destination=path.resolve(process.argv[3]||'FORMA-AI.forma-ai');
     execFileSync(process.execPath,[path.join(__dirname,'check-tripo.cjs'),encoder],{stdio:'inherit'});
     const engine=path.join(__dirname,'../engine');
+    const desktop=process.argv.includes('--desktop');
     async function* files(){
         for(const name of ['ort-wasm-simd-threaded.wasm','u2netp.onnx','mlp.onnx']){
             yield* fs.createReadStream(path.join(engine,name));
         }
         yield* fs.createReadStream(encoder);
+        if(desktop){
+            for(const name of ['isnet-general-use.onnx','tripo-int8.onnx']){
+                yield* fs.createReadStream(path.join(path.dirname(encoder),name));
+            }
+        }
     }
     await pipeline(files(),fs.createWriteStream(destination,{flags:'wx'}));
     console.log(destination,fs.statSync(destination).size);

@@ -11,7 +11,7 @@ http.createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     if(req.method==='GET'){
         const file=req.url.split('?')[0].replace(/^\/$/,'/index.html');
-        if(!/^\/(?:[\w.-]+|vendor\/[\w./-]+|engine\/(?:assets|subject)\.mjs)$/.test(file)||file.includes('..'))return end(404);
+        if(!/^\/(?:[\w.-]+|vendor\/[\w./-]+|engine\/(?:assets|subject|desktop)\.mjs)$/.test(file)||file.includes('..'))return end(404);
         const type=mime[path.extname(file)];
         if(!type||!fs.existsSync(path.join(__dirname,file)))return end(404);
         res.setHeader('Content-Type',type);

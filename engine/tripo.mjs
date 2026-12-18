@@ -1,42 +1,14 @@
 import * as ort from './ort.wasm.min.mjs';
 import {surfaceNets} from './nets.mjs';
 import {segment} from './subject.mjs';
-ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(3,navigator.hardwareConcurrency||1):1;
+ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
 const tensor=(data,dims)=>new ort.Tensor('float32',data,dims);
 const stage=message=>postMessage({message});
 const options={executionProviders:['wasm'],graphOptimizationLevel:'basic',enableMemPattern:false,enableCpuMemArena:false};
 const size=1678054860;
-const source='https://huggingface.co/yapaymizeka/image-to-3d/resolve/main/image_to_triplanes.onnx';
-async function getFile(){
-    let entry;
-    try{
-        const dir=await navigator.storage.getDirectory();
-        entry=await dir.getFileHandle('tripo-9e030d7d.onnx',{create:true});
-        const cached=await entry.getFile();
-        if(cached.size===size)return cached;
-    }catch{}
-    const selected=await new Promise(resolve=>{
-        self.onmessage=e=>resolve(e.data.file);
-        postMessage({setup:true});
-    });
-    if(selected)return selected;
-    if(!entry?.createWritable)throw Error('Use a recent Chrome or Edge browser, or choose a local ONNX file.');
-    stage('Downloading TripoSR · 1.68 GB');
-    let response;
-    try{response=await fetch(source)}catch{throw Error('Could not reach Hugging Face. Retry on Wi-Fi or choose the local ONNX file.')}
-    if(!response.ok)throw Error('Model download failed. Check your connection or choose the ONNX file.');
-    let bytes=0,percent=-1;
-    await response.body.pipeThrough(new TransformStream({transform(data,ctrl){
-        bytes+=data.length;
-        const next=Math.floor(100*bytes/size);
-        if(next!==percent)stage('Downloading TripoSR · '+(percent=next)+'%');
-        ctrl.enqueue(data);
-    }})).pipeTo(await entry.createWritable());
-    return entry.getFile();
-}
 const binary=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
 async function encode(image,file,layers){
-    if(!file)file=await getFile();
+    if(!file)throw Error('Choose the desktop pack or download the encoder first.');
     if(file.size!==size)throw Error('Expected the 1.68 GB image_to_triplanes.onnx file.');
     const values={image:tensor(image,[1,3,512,512])};
     // Layer boundaries keep each ONNX graph small enough for 32-bit WebAssembly.
@@ -60,10 +32,21 @@ async function encode(image,file,layers){
     }
     return values.triplanes;
 }
+async function verified(blob,expected){
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==expected)
+        throw Error('AI model verification failed. Choose a compatible desktop pack.');
+    return bytes;
+}
 self.onmessage=async({data:job})=>{
     try{
         ort.env.wasm.wasmBinary=job.wasm;
         if(job.maskOnly){
+            if(job.high){
+                stage('IS-Net · Selecting subject at 1024 px…');
+                job.weights=await verified(job.high,'60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a');
+            }
             const result=await segment({...job,ort});
             postMessage(result,[result.bytes.buffer]);
             return;
@@ -96,15 +79,23 @@ function prepare(pixels,w,h) {
 }
 
 
-async function build({pixels,width,height,file,layers,weights}){
-    const triplanes=await encode(prepare(pixels,width,height),file,layers);
+async function build({pixels,width,height,file,layers,weights,fast,compact}){
+    const image=prepare(pixels,width,height);
+    let triplanes;
+    if(compact){
+        stage('Fast · Estimating 3D shape…');
+        const bytes=await verified(compact,'7c0b92f5c32cb88db488756e008cd91d23965f60460ccd03a5d268c421255c83');
+        const encoder=await ort.InferenceSession.create(bytes,{...options,graphOptimizationLevel:'all'});
+        try{({triplanes}=await encoder.run({image:tensor(image,[1,3,512,512])}))}
+        finally{await encoder.release()}
+    }else triplanes=await encode(image,file,layers);
     stage('Preparing mesh decoder…');
     const decoder=await ort.InferenceSession.create(weights,options);
     const [batch,np,channels,H,W]=triplanes.dims;
     if(batch!==1||np!==3||channels!==40||H!==W) throw Error('Unexpected triplane shape '+triplanes.dims);
     const planes=triplanes.data;
 
-    const N=178, grid=new Float32Array(N*N*N);
+    const N=fast?112:178, grid=new Float32Array(N*N*N);
     const chunk=8192, features=new Float32Array(chunk*120);
     // Bilinear grid_sample with align_corners=false, in XY, XZ, YZ order.
     function sample(u,v,p,index) {

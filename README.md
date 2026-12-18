@@ -51,28 +51,34 @@ This archived example uses the earlier outline-based web editor. The transparent
 
 ## Try the model in your browser
 
-**On a slow connection**, choose **Load AI pack** before importing a photo. Select `FORMA-AI.forma-ai`, wait for **AI pack ready**, then choose **Import image**. The online Studio reads the runtime, cutout model, decoder and encoder from the file for this tab. The website and its scripts still require internet access. Select the pack again after reloading.
+**To match the desktop models**, click **Load AI pack**, select `FORMA-Desktop.forma-ai`, then import your photo. The Studio reads the selected file on your device. Browsers supporting file handles can remember the selection. If permission expires, choose **Reconnect AI pack**. An internet connection is still needed to load the site.
 
-To create a pack from an existing encoder, use Node.js in the repository folder and run `node docs/make-ai-pack.cjs "path/to/image_to_triplanes.onnx"`. On a Windows development PC with the encoder in `%LOCALAPPDATA%\FORMA-Models`, the path is optional. Allow about 1.7 GB of free space. The pack contains model files only.
+To build a desktop pack, place the full encoder, IS-Net and the optional INT8 encoder from the Windows model folder together. From a development checkout with Node.js, run the following in PowerShell.
+
+```powershell
+node docs/make-ai-pack.cjs "$env:LOCALAPPDATA\FORMA-Models\image_to_triplanes.onnx" "FORMA-Desktop.forma-ai" --desktop
+```
+
+The desktop pack is about 2.31 GB. The original 1.69 GB pack remains compatible and uses U²-Net. A pack is optional. The public Studio can download the full encoder and [IS-Net](https://huggingface.co/jellybox/isnet-general-use/tree/bc3706ce4ee38a3db2c3c58082a92582fcdfcfdc) directly into browser storage.
 
 1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio-3d.vercel.app/studio/).
-2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on. Select **Download 1.68 GB** on first use or **Choose file** if you already have the [original ONNX encoder](https://huggingface.co/yapaymizeka/image-to-3d/tree/main). Keep the tab open for several minutes. The download is stored in browser storage until cleared or evicted. For a lightweight preview, select **Fast** before importing.
+2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on. Select **Download models** for first use (about 1.86 GB for Quality), or choose a local file. Keep the tab open during generation. The browser may clear its stored downloads when space is low.
 3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
 4. Choose **Save** to keep an editable `.forma` scene, **Export GLB** for a portable model or **Save PNG** for a clean render.
 
 [![Web editor with the knot selected, reconstruction settings at left and object properties at right](./docs/studio.png)](https://forma-studio-3d.vercel.app/studio/)
 
-**Using your own photo?** Choose one object against a contrasting background. If nearby objects appear in the mesh, choose **Edit last cutout**, use **Erase** and **Restore**, then generate again. The first opaque photo can download about 16 MB of model and runtime files. Image processing happens in the browser.
+**Using your own photo?** Choose one object against a contrasting background. If nearby objects appear in the mesh, choose **Edit last cutout**, use **Erase** and **Restore**, then generate again. The first import can also download small browser runtime files. Image processing happens in the browser.
 
 ## How FORMA estimates shape
 
-Quality mode uses the same TripoSR encoder, decoder and surface extraction grid on the web and Windows. The cutout can differ because browser and desktop segmentation models differ.
+Quality mode uses the same TripoSR encoder, decoder and surface extraction grid on the web and Windows. With the desktop pack, both modes also use the same segmentation models as a fully configured Windows installation. Browser processing times and floating-point results can differ.
 
 | Stage | Browser | Windows desktop |
 | --- | --- | --- |
-| Select the subject | Use existing transparency or run U²-Net locally. A color-based fallback asks for review. | Use transparency or an ONNX segmentation model. |
-| Estimate depth | Quality runs ten groups of TripoSR layers in a WebAssembly worker. Fast rounds the outline. | Encode the image into three feature planes, sample a density grid and extract the surface with Surface Nets. |
-| Apply appearance | Quality projects the image onto visible surfaces. Fast mirrors the front texture onto the back. | Project the photo onto visible faces and use inferred colors elsewhere. |
+| Select the subject | Use existing transparency, IS-Net at 1024 px in Quality, or U²-Net at 320 px in Fast. Standard packs and standalone encoders use U²-Net. | Use transparency or an ONNX segmentation model. |
+| Estimate depth | Quality runs ten groups of TripoSR layers in a WebAssembly worker. Fast samples a 112³ grid using the INT8 encoder when available. | Encode the image into three feature planes, sample a density grid and extract the surface with Surface Nets. |
+| Apply appearance | Both modes project the photo onto visible surfaces and infer colors for hidden areas. | Project the photo onto visible faces and use inferred colors elsewhere. |
 | Requirements | Desktop browser with WebGL 2, WebAssembly and memory for inference. Use current Chrome or Edge for model storage. | Windows x64 and compatible model files for local AI inference |
 
 TripoSR infers hidden geometry. A single photo cannot determine exact dimensions or unseen details.
@@ -82,7 +88,7 @@ TripoSR infers hidden geometry. A single photo cannot determine exact dimensions
 ```mermaid
 flowchart LR
     A[Photo] --> B[Editable cutout]
-    B --> C[Browser TripoSR or Fast preview]
+    B --> C[Browser TripoSR]
     B --> D[Desktop inference]
     C --> E[Three.js scene]
     D --> E
@@ -94,7 +100,7 @@ flowchart LR
 
 | Area | Implementation |
 | --- | --- |
-| Browser import and mesh generation | [browser.js](./browser.js) · [Quality worker](./engine/tripo.mjs) · [Fast preview](./reconstruct.js) |
+| Browser import and mesh generation | [browser.js](./browser.js) · [Quality worker](./engine/tripo.mjs) · [Subject segmentation](./engine/subject.mjs) |
 | Selection and texture projection | [surface.js](./surface.js) |
 | Desktop inference and process bridge | [local-engine.cjs](./local-engine.cjs) · [main.js](./main.js) · [preload.js](./preload.js) |
 | Editing, rendering and export | [modeling.js](./modeling.js) · [studio.js](./studio.js) · [renderer.js](./renderer.js) |

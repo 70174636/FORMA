@@ -1,3 +1,4 @@
+import {packHandle,stored,download} from './engine/desktop.mjs';
 import { buildVolume } from './reconstruct.js';
 import { loadAssets, openPack } from './engine/assets.mjs';
 import { segment } from './engine/subject.mjs';
@@ -82,51 +83,86 @@ if(!window.formaAPI){
 
     }
     if(!ai){
-        let modelFile;
+        let modelFile,desktopPack;
         const pack=document.createElement('input');
         pack.type='file';pack.accept='.forma-ai';pack.id='aiPack';pack.hidden=true;
         const pick=document.createElement('button');
         pick.textContent='Load AI pack';
         pick.style.cssText='margin-top:10px;color:#abe0ff;border:1px solid #475e94;background:#172344;padding:8px 14px;border-radius:8px';
         document.querySelector('.intro small').after(document.createElement('br'),pick,pack);
-        pick.onclick=()=>pack.click();
+        const lite=location.hostname==='forma-lite.example';
+        let highFile,remembered,classic=false;
+        async function usePack(file){
+            modelFile=await openPack(file);
+            desktopPack=file.size===2309658710?file:null;
+            classic=!desktopPack;
+            highFile=desktopPack?.slice(1694013520,1872661528);
+            pick.textContent=desktopPack?'Desktop AI ready · Change pack':'Standard AI ready · Change pack';
+            id('qualityNote').textContent=desktopPack?'IS-Net · TripoSR':'U²-Net · TripoSR';
+            id('localStatus').textContent='AI pack ready';
+        }
+        const restore=(async()=>{
+            if(!window.showOpenFilePicker)return;
+            try{
+                remembered=await packHandle();
+                if(!remembered||modelFile)return;
+                if(await remembered.queryPermission()==='granted')await usePack(await remembered.getFile());
+                else pick.textContent='Reconnect AI pack';
+            }catch{remembered=null}
+        })();
+        pick.onclick=async()=>{
+            if(!window.showOpenFilePicker||lite){pack.click();return}
+            try{
+                if(remembered&&!modelFile&&await remembered.requestPermission()==='granted'){
+                    await usePack(await remembered.getFile());return;
+                }
+                const [handle]=await showOpenFilePicker({types:[{description:'FORMA AI pack',accept:{'application/octet-stream':['.forma-ai']}}]});
+                await usePack(await handle.getFile());
+                remembered=handle;
+                await packHandle(handle).catch(()=>{});
+            }catch(e){
+                if(e.name!=='AbortError'){remembered=null;pick.textContent='Load AI pack';pack.click()}
+            }
+        };
         pack.onchange=async()=>{
             if(!pack.files.length)return;
             pick.disabled=true;
-            pick.textContent='Checking AI pack…';
-            try{
-                modelFile=await openPack(pack.files[0]);
-                pick.textContent='✓ AI pack ready · Import image';
-                id('qualityNote').textContent='TripoSR · Local AI pack';
-                id('localStatus').textContent='AI pack ready';
-            }catch(e){pick.textContent='Load AI pack';alert(e.message)}
+            try{await usePack(pack.files[0])}catch(e){alert(e.message)}
             finally{pack.value='';pick.disabled=false}
         };
         const setup=document.createElement('dialog');
         setup.style.cssText='margin:auto;background:#141d35;color:#eef3ff;border:1px solid #495b82;border-radius:18px;max-width:min(440px,90vw);padding:24px;line-height:1.5';
-        setup.innerHTML=`<h2>TripoSR · Quality</h2>
-            <p style="margin:14px 0">Download the 1.68 GB model from Hugging Face once per browser, or choose an existing <b>image_to_triplanes.onnx</b> file. Your photo stays on this device.</p>
-            <p style="margin-bottom:16px">Allow several minutes on a desktop computer. For a quick outline preview, cancel and choose Fast.</p>
-            <form method="dialog" style="display:flex;gap:8px;flex-wrap:wrap">
-                <button value="get">Download 1.68 GB</button><button type="button" id="pickModel">Choose file</button><button value="cancel">Cancel</button>
-                <input hidden type="file" accept=".onnx" id="modelInput">
-            </form>`;
+        setup.innerHTML='<h2>Set up 3D reconstruction</h2><p id="modelSize" style="margin:14px 0"></p>'+
+            '<p style="margin-bottom:16px">Use FORMA-Desktop.forma-ai for the Windows models. Your photos stay on this device.</p>'+
+            '<form method="dialog" style="display:flex;gap:8px;flex-wrap:wrap">'+
+            '<button value="get">Download models</button><button type="button" id="pickModel">Choose file</button><button value="cancel">Cancel</button>'+
+            '<input hidden type="file" accept=".onnx,.forma-ai" id="modelInput"></form>';
         document.body.append(setup);
         id('pickModel').onclick=()=>id('modelInput').click();
         id('modelInput').onchange=()=>{if(id('modelInput').files.length)setup.close('file')};
         const report=message=>{id('localStatus').textContent=id('progress').textContent=message};
-        const requestFile=async()=>{
+        async function ensureModels(job,signal){
+            await restore;
+            if(lite&&job.fast)return;
+            if(!modelFile)modelFile=await stored('encoder');
+            const needHigh=!job.fast&&!classic&&!lite;
+            if(needHigh&&!highFile)highFile=await stored('cutout');
+            if(modelFile&&(!needHigh||highFile))return;
+            signal.throwIfAborted();
+            const mb=(modelFile?0:1678)+(needHigh&&!highFile?179:0);
+            id('modelSize').textContent='Download '+mb+' MB from Hugging Face once in this browser, or choose a local AI pack or encoder.';
             setup.returnValue='cancel';
             await new Promise(resolve=>{setup.onclose=resolve;setup.showModal()});
-            if(setup.returnValue==='get')return null;
             if(setup.returnValue==='file'){
-                const f=id('modelInput').files[0];
-                id('modelInput').value='';
-                if(f&&f.size===1678054860)return modelFile=f;
-                if(f)throw Error('Choose the original 1.68 GB image_to_triplanes.onnx file.');
+                const f=id('modelInput').files[0];id('modelInput').value='';
+                if(f?.size===1678054860){modelFile=f;classic=!highFile;return}
+                if(f){await usePack(f);return}
             }
-            throw Error('Setup cancelled. Choose Fast for an outline preview.');
-        };
+            if(setup.returnValue!=='get')throw new DOMException('Cancelled','AbortError');
+            if(needHigh&&!highFile)highFile=await download('cutout',signal,report);
+            if(!modelFile)modelFile=await download('encoder',signal,report);
+        }
+        let recent;
         window.formaAPI.local=async job=>{
             const controller=new AbortController();
             const signal=controller.signal;
@@ -134,8 +170,15 @@ if(!window.formaAPI){
             const abort=()=>controller.abort();
             cancel.disabled=false;
             cancel.addEventListener('click',abort);
-            let worker,timer;
+            let worker,timer,key;
             try{
+                await ensureModels(job,signal);
+                signal.throwIfAborted();
+                if(!job.maskOnly){
+                    const hash=await crypto.subtle.digest('SHA-256',job.pixels);
+                    key=[job.width,job.height,job.fast,!!desktopPack,...new Uint8Array(hash)].join(',');
+                    if(recent?.key===key)return {...recent.result,cached:true};
+                }
                 if(job.maskOnly){
                     let clear=0;
                     for(let i=3;i<job.pixels.length;i+=4)if(job.pixels[i]<32)clear++;
@@ -147,25 +190,26 @@ if(!window.formaAPI){
                 worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
                 const result=await new Promise((resolve,reject)=>{
                     signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
-                    if(job.maskOnly)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),30000);
+                    if(job.maskOnly)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),highFile?120000:30000);
                     worker.onerror=e=>reject(Error(e.message||'TripoSR stopped. Close other tabs and retry.'));
                     worker.onmessage=async({data})=>{
-                        if(data.setup){
-                            try{worker.postMessage({file:await requestFile()})}catch(e){reject(e)}
-                        }else if(data.error){
-                            modelFile=null;
+                        if(data.error){
+                            if(data.error.includes('verification failed')&&!desktopPack)highFile=null;
                             reject(Error(data.error));
-                        }else if(data.bytes)resolve({...data,engine:'original'});
+                        }else if(data.bytes)resolve({...data,engine:job.fast?'fast':'original'});
                         else report(data.message);
                     };
-                    worker.postMessage({...job,...assets,file:job.maskOnly?null:modelFile});
+                    const high=job.maskOnly&&!job.fast?highFile:null;
+                    const compact=!job.maskOnly&&job.fast&&desktopPack?desktopPack.slice(1872661528):null;
+                    worker.postMessage({...job,...assets,high,compact,file:job.maskOnly?null:modelFile});
                 });
+                if(!job.maskOnly)recent={key,result};
                 if(job.maskOnly)report(result.fallback?'Basic cutout · Review selection':'Subject detected');
                 return result;
             }catch(error){
-                if(signal.aborted){report('Cancelled');throw signal.reason}
+                if(signal.aborted||error.name==='AbortError'){report('Cancelled');throw signal.reason||error}
                 report(error.message);
-                if(job.maskOnly)return segment(job);
+                if(job.maskOnly&&(lite||modelFile)&&!highFile)return segment(job);
                 throw error;
             }finally{
                 clearTimeout(timer);
@@ -175,9 +219,9 @@ if(!window.formaAPI){
             }
         };
         window.formaAPI.webAI=true;
-        id('qualityNote').textContent='TripoSR · 1.68 GB first use';
+        id('qualityNote').textContent='TripoSR · Desktop quality';
         id('localStatus').textContent='Quality · TripoSR in browser';
-        document.querySelector('.intro p').textContent='Create a 3D model with TripoSR in your browser. Quality uses a 1.68 GB model on first use. Choose Fast for an outline preview.';
+        document.querySelector('.intro p').textContent='Import one photo to build a 3D model. Choose your desktop AI pack or download the models once in this browser.';
     }
     const style=document.createElement('style');
     style.textContent=`

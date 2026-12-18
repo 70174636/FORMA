@@ -1459,7 +1459,7 @@ if (loadProjectBtn) {
         fastMode.checked=fast;
         el('quality').setAttribute('aria-pressed',!fast);
         el('quick').setAttribute('aria-pressed',fast);
-        el('qualityNote').textContent=window.formaAPI.webAI?(fast?'Outline preview · Mirrored back':'TripoSR · 1.68 GB first use'):fast?'Quick mesh preview':'Full precision · Fine mesh';
+        el('qualityNote').textContent=window.formaAPI.webAI?(fast?(location.hostname==='forma-lite.example'?'Outline preview':'TripoSR · Quick mesh'):'TripoSR · Fine mesh'):fast?'Quick mesh preview':'Full precision · Fine mesh';
     }
     el('quality').onclick=()=>qualityMode(false);
     el('quick').onclick=()=>qualityMode(true);
@@ -1508,7 +1508,8 @@ if (loadProjectBtn) {
         } catch (error) {
             if(error.name==='AbortError'){clearPreview();return}
             console.error('Image upload error:', error);
-            alert('Unable to load image. Please try again.');
+            if(window.formaAPI.webAI)clearPreview();
+            alert(error.message||'Unable to load image. Please try again.');
         }
     }
 
@@ -1522,7 +1523,7 @@ if (loadProjectBtn) {
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
         const source=cutout.snapshot();
-        if(window.formaAPI.volume && (!window.formaAPI.webAI||fastMode.checked)){
+        if(window.formaAPI.volume && (!window.formaAPI.webAI||(fastMode.checked&&location.hostname==='forma-lite.example'))){
             const mesh=window.formaAPI.volume(source,fastMode.checked,el('photoDetail').checked);
             await loadAIModel(null,mesh);
             mesh.geometry.dispose();
