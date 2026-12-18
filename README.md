@@ -6,6 +6,8 @@
 | --- | --- |
 | **Project Title** | FORMA — AI Image-to-3D Reconstruction and Modeling Studio |
 | **Developer** | Fiza Nadeem |
+| **SAP / Roll ID** | `70174636` |
+| **Contact Email** | [70174636@student.uol.edu.pk](mailto:70174636@student.uol.edu.pk) |
 | **GitHub Profile** | [github.com/70174636](https://github.com/70174636) |
 | **Repository URL** | [github.com/70174636/FORMA](https://github.com/70174636/FORMA) |
 | **Live Deployed Link** | [https://70174636.github.io/FORMA/](https://70174636.github.io/FORMA/) |
