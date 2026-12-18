@@ -51,6 +51,8 @@ This archived example uses the earlier outline-based web editor. The transparent
 
 ## Try the model in your browser
 
+**Auto** targets a result within two minutes. It tries cached TripoSR files when available. If the model is missing or inference runs out of time, Studio builds an exportable textured preview from the subject outline. Its depth is estimated and the back is mirrored. Check the cutout and side view before presenting. Device speed and manual cutout edits can affect timing.
+
 **Optional local files** — To use a pack you already have, click **Load AI pack**, select `FORMA-Desktop.forma-ai`, then import your photo. The Studio reads the selected file on your device. Browsers supporting file handles can remember the selection. If permission expires, choose **Reconnect AI pack**. An internet connection is still needed to load the site.
 
 To build a desktop pack, place the full encoder, IS-Net and the optional INT8 encoder from the Windows model folder together. From a development checkout with Node.js, run the following in PowerShell.
@@ -62,7 +64,7 @@ node docs/make-ai-pack.cjs "$env:LOCALAPPDATA\FORMA-Models\image_to_triplanes.on
 The desktop pack is about 2.31 GB. The original 1.69 GB pack remains compatible and uses U²-Net. A pack is optional. The public Studio can download the full encoder and [IS-Net](https://huggingface.co/jellybox/isnet-general-use/tree/bc3706ce4ee38a3db2c3c58082a92582fcdfcfdc) directly into browser storage.
 
 1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio-3d.vercel.app/studio/).
-2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on. Studio fetches missing AI models automatically on first use (about 1.86 GB in Quality). Progress appears beside the photo. Interrupted downloads can resume when you retry. Keep the tab open during generation. The browser may clear its stored downloads when space is low.
+2. Choose **Import image** with **Auto**, **Photo texture** and **Auto generate** enabled. For full AI reconstruction select **Quality** in **Import settings** before importing. Both **Fast** and **Quality** can exceed two minutes and download missing models (about 1.86 GB in Quality). Keep the tab open during generation.
 3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
 4. Choose **Save** to keep an editable `.forma` scene, **Export GLB** for a portable model or **Save PNG** for a clean render.
 

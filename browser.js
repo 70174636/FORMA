@@ -134,6 +134,12 @@ if(!window.formaAPI){
         async function ensureModels(job,signal){
             await restore;
             signal.throwIfAborted();
+            if(window.formaAPI.timed){
+                // Never start a large transfer in the time-limited mode.
+                if(!job.maskOnly&&!modelFile)modelFile=await stored('encoder');
+                if(!job.maskOnly&&!modelFile)return false;
+                return true;
+            }
             if(job.maskOnly){
                 if(!job.fast&&!classic&&!lite&&!highFile){
                     highFile=await stored('cutout')||await download('cutout',signal,report);
@@ -151,6 +157,18 @@ if(!window.formaAPI){
             cancel.disabled=false;
             cancel.addEventListener('click',abort);
             let worker,timer,key;
+            const timed=window.formaAPI.timed;
+            let expired=false;
+            if(timed){
+                const remaining=window.formaAPI.deadline-performance.now();
+                const budget=job.maskOnly?Math.min(40000,remaining):remaining;
+                if(budget<=0){
+                    cancel.removeEventListener('click',abort);
+                    cancel.disabled=true;
+                    return job.maskOnly?segment(job):{preview:true};
+                }
+                timer=setTimeout(()=>{expired=true;abort()},budget);
+            }
             try{
 
                 signal.throwIfAborted();
@@ -164,15 +182,16 @@ if(!window.formaAPI){
                     for(let i=3;i<job.pixels.length;i+=4)if(job.pixels[i]<32)clear++;
                     if(clear>.03*job.width*job.height)return segment(job);
                 }
-                await ensureModels(job,signal);
+                const available=await ensureModels(job,signal);
                 signal.throwIfAborted();
+                if(available===false)return {preview:true};
                 const assets=await loadAssets(job.maskOnly,signal,report);
                 signal.throwIfAborted();
                 report(job.maskOnly?'Finding subject…':'Preparing TripoSR…');
                 worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
                 const result=await new Promise((resolve,reject)=>{
                     signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
-                    if(job.maskOnly)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),highFile?120000:30000);
+                    if(job.maskOnly&&!timed)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),highFile?120000:30000);
                     worker.onerror=e=>reject(Error(e.message||'TripoSR stopped. Close other tabs and retry.'));
                     worker.onmessage=async({data})=>{
                         if(data.error){
@@ -180,7 +199,7 @@ if(!window.formaAPI){
                             if(data.error.includes('does not match'))modelFile=null;
                             reject(Error(data.error));
                         }else if(data.bytes)resolve({...data,engine:job.fast?'fast':'original'});
-                        else report(data.message);
+                        else report(timed&&!job.maskOnly?data.message+' · Auto':data.message);
                     };
                     const high=job.maskOnly&&!job.fast?highFile:null;
                     const compact=!job.maskOnly&&job.fast&&desktopPack?desktopPack.slice(1872661528):null;
@@ -190,6 +209,13 @@ if(!window.formaAPI){
                 if(job.maskOnly)report(result.fallback?'Basic cutout · Review selection':'Subject detected');
                 return result;
             }catch(error){
+                if(timed&&(expired||!signal.aborted)){
+                    if(job.maskOnly){
+                        report('Selecting the foreground from background colors…');
+                        return segment(job);
+                    }
+                    return {preview:true};
+                }
                 if(signal.aborted||error.name==='AbortError'){report('Cancelled');throw signal.reason||error}
                 report(error.message);
                 if(job.maskOnly&&(lite||modelFile)&&!highFile)return segment(job);
@@ -202,9 +228,10 @@ if(!window.formaAPI){
             }
         };
         window.formaAPI.webAI=true;
+        window.formaAPI.timed=!lite;
         id('qualityNote').textContent='TripoSR · Desktop quality';
         id('localStatus').textContent='Quality · TripoSR in browser';
-        document.querySelector('.intro p').textContent='Import a photo to start. On first use, Studio automatically downloads up to 1.86 GB of AI models. Your photo stays on this device.';
+        document.querySelector('.intro p').textContent='Auto uses available AI or builds a textured 3D preview from the outline. For full reconstruction, choose Quality in Import settings.';
     }
     const style=document.createElement('style');
     style.textContent=`

@@ -1460,14 +1460,30 @@ if (loadProjectBtn) {
         showTools(true);
         progress.textContent='Review cutout';
     };
-    function qualityMode(fast) {
+    const autoMode=window.formaAPI.timed?document.createElement('button'):null;
+    function qualityMode(fast,timed=false) {
+        if(autoMode){
+            window.formaAPI.timed=timed;
+            autoMode.setAttribute('aria-pressed',timed);
+            el('localStatus').textContent=timed?'Auto · 2 min target':'TripoSR · First use up to 1.86 GB';
+        }
         fastMode.checked=fast;
-        el('quality').setAttribute('aria-pressed',!fast);
-        el('quick').setAttribute('aria-pressed',fast);
+        el('quality').setAttribute('aria-pressed',!timed&&!fast);
+        el('quick').setAttribute('aria-pressed',!timed&&fast);
+        if(timed){
+            el('qualityNote').textContent='Available AI or outline preview';
+            return;
+        }
         el('qualityNote').textContent=window.formaAPI.webAI?(fast?(location.hostname==='forma-lite.example'?'Outline preview':'TripoSR · Quick mesh'):'TripoSR · Fine mesh'):fast?'Quick mesh preview':'Full precision · Fine mesh';
     }
     el('quality').onclick=()=>qualityMode(false);
     el('quick').onclick=()=>qualityMode(true);
+    if(autoMode){
+        autoMode.id='timedMode';
+        autoMode.textContent='Auto';
+        autoMode.onclick=()=>qualityMode(true,true);
+        el('quality').before(autoMode);
+    }
     el('buildSubject').onclick=()=>generateBtn.click();
     // IMAGE IMPORT FUNCTION
     async function importImage(drop) {
@@ -1476,6 +1492,10 @@ if (loadProjectBtn) {
             const imagePath = typeof drop==='string' ? drop : await window.formaAPI.selectImage();
 
             if (!imagePath) return;
+            if(autoMode){
+                window.formaAPI.started=performance.now();
+                window.formaAPI.deadline=window.formaAPI.started+102000;
+            }
             
 
             const imageUrl = await window.formaAPI.getImageData(imagePath);
@@ -1526,21 +1546,28 @@ if (loadProjectBtn) {
     const offline = document.getElementById('offline');
     const automatic = document.getElementById('automatic');
     const fastMode = document.getElementById('fastMode');
+    if(autoMode)qualityMode(true,true);
     const progress = document.getElementById('progress');
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
         const source=cutout.snapshot();
-        if(window.formaAPI.volume && (!window.formaAPI.webAI||(fastMode.checked&&location.hostname==='forma-lite.example'))){
-            const mesh=window.formaAPI.volume(source,fastMode.checked,el('photoDetail').checked);
+        if(window.formaAPI.timed&&!automatic.checked){
+            window.formaAPI.started=performance.now();
+            window.formaAPI.deadline=window.formaAPI.started+102000;
+        }
+        async function outline(){
+            const mesh=window.formaAPI.volume(source,fastMode.checked&&!window.formaAPI.timed,el('photoDetail').checked);
             await loadAIModel(null,mesh);
             mesh.geometry.dispose();
             mesh.material.dispose();
-            el('localStatus').textContent='3D mesh · Estimated depth';
-            return;
+            const elapsed=window.formaAPI.timed?' · '+Math.round((performance.now()-window.formaAPI.started)/1000)+' s':'';
+            el('localStatus').textContent='3D preview · Estimated depth'+elapsed;
         }
+        if(window.formaAPI.volume && (!window.formaAPI.webAI||(fastMode.checked&&location.hostname==='forma-lite.example')))return outline();
         const {pixels,width,height}=source;
         const start=performance.now();
-        const {bytes,cached,engine}=await window.formaAPI.local({pixels,width,height,fast:fastMode.checked});
+        const {bytes,cached,engine,preview}=await window.formaAPI.local({pixels,width,height,fast:fastMode.checked});
+        if(preview)return outline();
         const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
         const [count,n]=new Uint32Array(buffer,0,2);
         if(!count || !n || n%3 || buffer.byteLength!==8+count*15+n*4) throw Error('Invalid local mesh.');
@@ -1557,7 +1584,7 @@ if (loadProjectBtn) {
         const material=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:0.88,side:THREE.DoubleSide});
         const mesh=new THREE.Mesh(geo,material);
         await loadAIModel(null,mesh);
-        const seconds=((performance.now()-start)/1000).toFixed(1);
+        const seconds=((performance.now()-(window.formaAPI.timed?window.formaAPI.started:start))/1000).toFixed(1);
         document.getElementById('localStatus').textContent=(cached?'Reused mesh':engine==='fast'?'Fast':'Quality')+' | '+seconds+' s';
         geo.dispose();material.dispose();
     }
@@ -1663,6 +1690,7 @@ if (loadProjectBtn) {
     const sample = document.getElementById('sample');
     function setBusy(value) {
         busy = value;
+        if(autoMode)autoMode.disabled=value;
         if(value)retryMask.hidden=true;
         setClock(value);
         for (const btn of [offline, automatic, fastMode, tools, refine, el("quick"),el("quality"),el("photoDetail"),el("buildSubject"),sample, importBtn, changeImageBtn, removeImageBtn, generateBtn, loadProjectBtn, newProjectBtn]) btn.disabled = value;
