@@ -17,7 +17,7 @@ Turn a single image into a textured mesh, inspect it from different angles and e
 | :---: | :---: | :---: |
 | [![Transparent image of a blue and violet knot](./demo-input.png)](./demo-input.png) | [![Front of the generated knot](./docs/surface.png)](./docs/surface.png) | [![Mesh viewed from the side in wireframe mode](./docs/wire.png)](./docs/wire.png) |
 
-This example uses the **web editor** in Quality mode. The transparent PNG supplies the outline. Rotate the result to see how the outline gains thickness and where the crossing strands join. A single view leaves some overlaps ambiguous.
+This archived example uses the earlier outline-based web editor. The transparent PNG supplies the outline. Rotate the result to see how the outline gains thickness and where the crossing strands join. A single view leaves some overlaps ambiguous.
 
 **Reference export** &nbsp; 68,524 vertices · 137,072 triangles · 1 embedded texture · [GLB file](./docs/knot.glb?raw=true)
 
@@ -43,7 +43,7 @@ This example uses the **web editor** in Quality mode. The transparent PNG suppli
 ## Try the model in your browser
 
 1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio-3d.vercel.app/studio/).
-2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on.
+2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on. Select **Download 1.68 GB** on first use or **Choose file** if you already have the [original ONNX encoder](https://huggingface.co/yapaymizeka/image-to-3d/tree/main). Keep the tab open for several minutes. The download is stored in browser storage until cleared or evicted. For a lightweight preview, select **Fast** before importing.
 3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
 4. Choose **Save** to keep an editable `.forma` scene, **Export GLB** for a portable model or **Save PNG** for a clean render.
 
@@ -53,23 +53,23 @@ This example uses the **web editor** in Quality mode. The transparent PNG suppli
 
 ## How FORMA estimates shape
 
-The browser and Windows app share an editor. They use different methods to create the first mesh.
+Quality mode uses the same TripoSR encoder, decoder and surface extraction grid on the web and Windows. The cutout can differ because browser and desktop segmentation models differ.
 
 | Stage | Browser | Windows desktop |
 | --- | --- | --- |
 | Select the subject | Use existing transparency or run U²-Net locally. A color-based fallback asks for review. | Use transparency or an ONNX segmentation model. |
-| Estimate depth | Measure distance from the outline to round the edges and join front and back surfaces. | Encode the image into three feature planes, sample a density grid and extract the surface with Surface Nets. |
-| Apply appearance | Mirror the front texture onto the back. | Project the photo onto visible faces and use inferred colors elsewhere. |
-| Requirements | WebGL 2 browser with WebAssembly support | Windows x64 and compatible model files for local AI inference |
+| Estimate depth | Quality runs ten groups of TripoSR layers in a WebAssembly worker. Fast rounds the outline. | Encode the image into three feature planes, sample a density grid and extract the surface with Surface Nets. |
+| Apply appearance | Quality projects the image onto visible surfaces. Fast mirrors the front texture onto the back. | Project the photo onto visible faces and use inferred colors elsewhere. |
+| Requirements | Desktop browser with WebGL 2, WebAssembly and memory for inference. Use current Chrome or Edge for model storage. | Windows x64 and compatible model files for local AI inference |
 
-The browser estimates thickness. The desktop model infers hidden geometry. Neither can recover exact measurements or unseen details from a single photograph.
+TripoSR infers hidden geometry. A single photo cannot determine exact dimensions or unseen details.
 
 ### Follow the data through the code
 
 ```mermaid
 flowchart LR
     A[Photo] --> B[Editable cutout]
-    B --> C[Browser volume]
+    B --> C[Browser TripoSR or Fast preview]
     B --> D[Desktop inference]
     C --> E[Three.js scene]
     D --> E
@@ -81,7 +81,7 @@ flowchart LR
 
 | Area | Implementation |
 | --- | --- |
-| Browser import and mesh generation | [browser.js](./browser.js) · [reconstruct.js](./reconstruct.js) |
+| Browser import and mesh generation | [browser.js](./browser.js) · [Quality worker](./engine/tripo.mjs) · [Fast preview](./reconstruct.js) |
 | Selection and texture projection | [surface.js](./surface.js) |
 | Desktop inference and process bridge | [local-engine.cjs](./local-engine.cjs) · [main.js](./main.js) · [preload.js](./preload.js) |
 | Editing, rendering and export | [modeling.js](./modeling.js) · [studio.js](./studio.js) · [renderer.js](./renderer.js) |
@@ -99,6 +99,10 @@ Choose **Model from scratch** or [download the editable scene](./modeling-demo.f
 | Present the scene | Turn on **Turntable** and **Hide edit handles** |
 
 ## Verify the project
+
+### Check the TripoSR files
+
+Run `node docs/check-tripo.cjs "path/to/image_to_triplanes.onnx"` from the repository root. This checks the SHA-256 digest of each of the ten encoder groups and the bundled decoder. For a visual test, import a single object in **Quality**, wait for all ten stages to finish, then inspect the result in **Three-quarter** and export a GLB.
 
 ### Check the reference model
 
@@ -154,6 +158,12 @@ Run `npm.cmd run build` on Windows to create the installer. The installer does n
 
 </details>
 
+### Run TripoSR in a local browser on Windows
+
+With Node.js, the project dependencies and the ONNX files above installed, double-click `Start-FORMA-AI.cmd`. Keep the terminal open. The local Studio runs at [127.0.0.1:41738](http://127.0.0.1:41738/). Choose **Quality** before importing a single object. The first reconstruction can take several minutes on CPU.
+
+The local Studio uses the desktop TripoSR engine. The public Studio runs TripoSR independently inside the browser. Only the local Studio can submit images to the local engine. Stop it with Ctrl+C in its terminal.
+
 ## Credits
 
-The repository includes [Three.js and example modules](./vendor/three-examples/LICENSE), [ONNX Runtime Web](./engine/ONNX-LICENSE.txt) and the [U²-Net segmentation model](./engine/U2NET-LICENSE.txt). FORMA uses [TripoSR](https://github.com/VAST-AI-Research/TripoSR) for the optional desktop reconstruction path.
+The repository includes [Three.js and example modules](./vendor/three-examples/LICENSE), [ONNX Runtime Web](./engine/ONNX-LICENSE.txt) and the [U²-Net segmentation model](./engine/U2NET-LICENSE.txt). FORMA uses [TripoSR](https://github.com/VAST-AI-Research/TripoSR) with the [ONNX exports](https://huggingface.co/yapaymizeka/image-to-3d) for web and desktop reconstruction. The [TripoSR license](./engine/TripoSR-LICENSE.txt) covers the bundled decoder. The browser uses [Surface Nets](./engine/isosurface-LICENSE.txt) for mesh extraction.

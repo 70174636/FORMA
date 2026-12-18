@@ -41,6 +41,27 @@ if(!window.formaAPI){
         local:segment,
         volume:buildVolume
     };
+    const endpoint='http://127.0.0.1:41738';
+    const ai=location.origin===endpoint;
+    if(ai){
+        delete window.formaAPI.volume;
+        window.formaAPI.local=async({pixels,width,height,fast,maskOnly})=>{
+            const mode=maskOnly?(fast?'mask':'maskHQ'):(fast?'fast':'original');
+            id('progress').textContent=maskOnly?'Selecting subject on this PC…':'TripoSR is building the 3D mesh. This can take several minutes…';
+            let response;
+            try{
+                response=await fetch(endpoint+'/ai/'+mode+'/'+width+'/'+height,{
+                    method:'POST',headers:{'Content-Type':'application/octet-stream'},body:pixels
+                });
+            }catch{
+                const message='Start FORMA AI on this PC or open '+endpoint;
+                id('localStatus').textContent=message;
+                throw Error(message);
+            }
+            if(!response.ok)throw Error('Check the FORMA AI window on this PC and try again.');
+            return {bytes:new Uint8Array(await response.arrayBuffer()),engine:mode};
+        };
+    }
     id('offline').parentElement.hidden=true;
     id('qualityNote').textContent='Fine mesh · Mirrored back';
     id('clean').checked=true;
@@ -51,6 +72,66 @@ if(!window.formaAPI){
     document.querySelector('.intro p').textContent='Isolate an object and build a rounded 3D mesh from its outline. Images stay in your browser.';
     document.querySelector('.intro small').innerHTML='<a href="./FORMA-demo.webm" target="_blank" rel="noopener">Watch desktop AI demo ↗</a>';
     document.querySelector('.intro a').style.color='#a9ccff';
+    if(ai){
+        id('qualityNote').textContent='Full precision · Fine mesh';
+        id('engineStatus').textContent='TripoSR · This PC';
+        id('localStatus').textContent='Local AI · Quality';
+        document.querySelector('.intro p').textContent='TripoSR · Build a 3D mesh on this PC. Keep the FORMA AI engine running while you work.';
+
+    }
+    if(!ai){
+        let modelFile;
+        const setup=document.createElement('dialog');
+        setup.style.cssText='margin:auto;background:#141d35;color:#eef3ff;border:1px solid #495b82;border-radius:18px;max-width:min(440px,90vw);padding:24px;line-height:1.5';
+        setup.innerHTML=`<h2>TripoSR · Quality</h2>
+            <p style="margin:14px 0">Download the 1.68 GB model from Hugging Face once per browser, or choose an existing <b>image_to_triplanes.onnx</b> file. Your photo stays on this device.</p>
+            <p style="margin-bottom:16px">Allow several minutes on a desktop computer. For a quick outline preview, cancel and choose Fast.</p>
+            <form method="dialog" style="display:flex;gap:8px;flex-wrap:wrap">
+                <button value="get">Download 1.68 GB</button><button type="button" id="pickModel">Choose file</button><button value="cancel">Cancel</button>
+                <input hidden type="file" accept=".onnx" id="modelInput">
+            </form>`;
+        document.body.append(setup);
+        id('pickModel').onclick=()=>id('modelInput').click();
+        id('modelInput').onchange=()=>{if(id('modelInput').files.length)setup.close('file')};
+        const report=message=>{id('localStatus').textContent=id('progress').textContent=message};
+        const requestFile=async()=>{
+            setup.returnValue='cancel';
+            await new Promise(resolve=>{setup.onclose=resolve;setup.showModal()});
+            if(setup.returnValue==='get')return null;
+            if(setup.returnValue==='file'){
+                const f=id('modelInput').files[0];
+                id('modelInput').value='';
+                if(f&&f.size===1678054860)return modelFile=f;
+                if(f)throw Error('Choose the original 1.68 GB image_to_triplanes.onnx file.');
+            }
+            throw Error('Setup cancelled. Choose Fast for an outline preview.');
+        };
+        window.formaAPI.local=async job=>{
+            if(job.maskOnly)return segment(job);
+            const worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
+            report('Preparing TripoSR…');
+            try{
+                return await new Promise((resolve,reject)=>{
+                    worker.onerror=e=>reject(Error(e.message||'TripoSR stopped. Close other tabs and retry.'));
+                    worker.onmessage=async({data})=>{
+                        if(data.setup){
+                            try{worker.postMessage({file:await requestFile()})}catch(e){reject(e)}
+                        }else if(data.error){
+                            modelFile=null;
+                            reject(Error(data.error));
+                        }else if(data.bytes)resolve({bytes:data.bytes,engine:'original'});
+                        else report(data.message);
+                    };
+                    worker.postMessage({...job,file:modelFile});
+                });
+            }catch(error){report(error.message);throw error}
+            finally{worker.terminate()}
+        };
+        window.formaAPI.webAI=true;
+        id('qualityNote').textContent='TripoSR · 1.68 GB first use';
+        id('localStatus').textContent='Quality · TripoSR in browser';
+        document.querySelector('.intro p').textContent='Create a 3D model with TripoSR in your browser. Quality uses a 1.68 GB model on first use. Choose Fast for an outline preview.';
+    }
     const style=document.createElement('style');
     style.textContent=`
     @media(max-width:950px){

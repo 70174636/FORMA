@@ -4,6 +4,7 @@ dist-*/
 .env*
 *.onnx
 !engine/u2netp.onnx
+!engine/mlp.onnx
 *.exe
 *.zip
 *.bin

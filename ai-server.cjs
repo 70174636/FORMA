@@ -1,0 +1,47 @@
+// Only accept explicit requests from FORMA Studio on this computer.
+const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
+const {spawn}=require('node:child_process');
+const host='127.0.0.1:41738', local='http://'+host;
+
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png','.glb':'model/gltf-binary','.webm':'video/webm','.forma':'application/json'};
+let busy=false;
+http.createServer(async(req,res)=>{
+    const end=(status,data='')=>{res.statusCode=status;res.end(data)};
+    if(req.headers.host!==host)return end(403);
+    res.setHeader('Cache-Control','no-store');
+    if(req.method==='GET'){
+        const file=req.url.split('?')[0].replace(/^\/$/,'/index.html');
+        if(!/^\/(?:[\w.-]+|vendor\/[\w./-]+)$/.test(file)||file.includes('..'))return end(404);
+        const type=mime[path.extname(file)];
+        if(!type||!fs.existsSync(path.join(__dirname,file)))return end(404);
+        res.setHeader('Content-Type',type);
+        res.setHeader('X-Frame-Options','DENY');
+        return fs.createReadStream(path.join(__dirname,file)).on('error',()=>res.destroy()).pipe(res);
+    }
+    if(req.headers.origin!==local)return end(403);
+    const match=/^\/ai\/(maskHQ|mask|original|fast)\/(\d{1,4})\/(\d{1,4})$/.exec(req.url);
+    if(req.method!=='POST'||!match||req.headers['content-type']!=='application/octet-stream')return end(400);
+    const [,mode,w,h]=match;
+    if(!+w||!+h||w>1024||h>1024||Number(req.headers['content-length'])!==4*w*h)return end(400);
+    if(busy)return end(409,'Generation already in progress');
+    busy=true;
+    try{
+        const chunks=[];
+        for await(const data of req)chunks.push(data);
+        const child=spawn(process.execPath,[path.join(__dirname,'local-engine.cjs'),w,h,mode],{windowsHide:true,timeout:480000});
+        const output=[];
+        child.stdout.on('data',b=>output.push(b));
+        child.stderr.pipe(process.stderr,{end:false});
+        child.stdin.on('error',()=>{});
+        res.on('close',()=>{if(!res.writableEnded)child.kill()});
+        const done=new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve)});
+        child.stdin.end(Buffer.concat(chunks));
+        if(await done!==0)return end(500,'AI generation failed. Check the engine window.');
+        end(200,Buffer.concat(output));
+    }catch{end(500,'Could not run FORMA AI')}finally{busy=false}
+}).listen(41738,'127.0.0.1',()=>{
+    console.log('FORMA AI ready at '+local+' — keep this window open.');
+    if(process.argv.includes('--open')&&process.platform==='win32'){
+        spawn('explorer.exe',[local+'/'],{stdio:'ignore',windowsHide:true});
+    }
+});

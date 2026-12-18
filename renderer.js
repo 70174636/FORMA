@@ -1448,7 +1448,7 @@ if (loadProjectBtn) {
         fastMode.checked=fast;
         el('quality').setAttribute('aria-pressed',!fast);
         el('quick').setAttribute('aria-pressed',fast);
-        el('qualityNote').textContent=fast?'Quick mesh preview':window.formaAPI.volume?'Fine mesh · Mirrored back':'Full precision · Fine mesh';
+        el('qualityNote').textContent=window.formaAPI.webAI?(fast?'Outline preview · Mirrored back':'TripoSR · 1.68 GB first use'):fast?'Quick mesh preview':'Full precision · Fine mesh';
     }
     el('quality').onclick=()=>qualityMode(false);
     el('quick').onclick=()=>qualityMode(true);
@@ -1510,7 +1510,7 @@ if (loadProjectBtn) {
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
         const source=cutout.snapshot();
-        if(window.formaAPI.volume){
+        if(window.formaAPI.volume && (!window.formaAPI.webAI||fastMode.checked)){
             const mesh=window.formaAPI.volume(source,fastMode.checked,el('photoDetail').checked);
             await loadAIModel(null,mesh);
             mesh.geometry.dispose();
