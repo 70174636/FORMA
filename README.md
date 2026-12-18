@@ -2,6 +2,7 @@
 
 <p align="center">
   <strong><a href="https://forma-studio-3d.vercel.app/studio/">Launch Studio</a></strong>
+  &nbsp; · &nbsp; <strong><a href="https://github.com/70174636/FORMA/releases/download/v1.0.0/FORMA-Setup-1.0.0.exe">Download for Windows x64 (1.70 GB)</a></strong>
   &nbsp; · &nbsp; <a href="https://70174636.github.io/FORMA/FORMA-demo.webm">Watch the demo</a>
   &nbsp; · &nbsp; <a href="./docs/knot.glb?raw=true">Download the 3D model</a>
   &nbsp; · &nbsp; <a href="#verify-the-project">Verify the project</a>
@@ -10,6 +11,14 @@
 # FORMA
 
 Turn a single image into a textured mesh, inspect it from different angles and export it for use in another 3D editor. FORMA runs in a browser and as a Windows desktop application.
+
+## Install FORMA on Windows
+
+1. Download [FORMA-Setup-1.0.0.exe](https://github.com/70174636/FORMA/releases/download/v1.0.0/FORMA-Setup-1.0.0.exe) for Windows 10 or 11 on an x64 PC. The download includes the full TripoSR encoder, the decoder and U²-Net.
+2. The installer is unsigned. Check its SHA-256 against [SHA256SUMS.txt](https://github.com/70174636/FORMA/releases/download/v1.0.0/SHA256SUMS.txt) before opening it. In PowerShell, run `Get-FileHash .\FORMA-Setup-1.0.0.exe` from the download folder.
+3. Run the installer, choose the destination and launch **FORMA AI 3D Studio** from the Start menu. Leave **Run locally** and **Quality** selected, then import a photo. Reconstruction works offline after installation.
+
+The [release page](https://github.com/70174636/FORMA/releases/tag/v1.0.0) lists the installer and checksum. The source ZIP is for development.
 
 ## One image, three views
 
@@ -142,7 +151,7 @@ PASS: demo video decodes
 
 The recording uses the same knot in **Fast** mode. It skips most of the 55.5-second inference wait on the demo PC. The recording also shows wireframe inspection and editing a second object.
 
-To reproduce it, place compatible ONNX exports in `%LOCALAPPDATA%\FORMA-Models`. The desktop app reads this folder separately from the bundled browser assets.
+The Windows release includes the three required models. Developers running from source can place compatible ONNX exports in `%LOCALAPPDATA%\FORMA-Models`. Existing compatible files there take precedence over the bundled models. Without the optional Fast encoder the app uses full precision.
 
 | File | Purpose |
 | --- | --- |
@@ -154,7 +163,7 @@ To reproduce it, place compatible ONNX exports in `%LOCALAPPDATA%\FORMA-Models`.
 
 Choose **Import settings**, select **Fast**, disable **Auto generate**, import [demo-input.png](./demo-input.png) and click **Generate 3D** after reviewing the cutout.
 
-Run `npm.cmd run build` on Windows to create the installer. The installer does not supply the separate desktop model folder.
+To build an offline installer from source, place the original encoder at `engine/image_to_triplanes.onnx`, run `node docs/check-tripo.cjs engine/image_to_triplanes.onnx`, then run `npm.cmd run build` on Windows. The [release workflow](./.github/workflows/windows.yml) downloads and verifies the encoder before packaging.
 
 </details>
 
