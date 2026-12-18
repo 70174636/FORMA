@@ -1,4 +1,25 @@
-# FORMA · AI 3D Studio
+[![FORMA — Image to 3D Studio for web and desktop](./docs/cover.svg)](https://forma-studio.trustworthyguppy64.chatgpt.site/)
+
+<p align="center">
+  <strong><a href="https://forma-studio.trustworthyguppy64.chatgpt.site/studio/">Launch Studio</a></strong>
+  &nbsp; · &nbsp; <a href="https://70174636.github.io/FORMA/FORMA-demo.webm">Watch the demo</a>
+  &nbsp; · &nbsp; <a href="./docs/knot.glb?raw=true">Download the 3D model</a>
+  &nbsp; · &nbsp; <a href="#verify-the-project">Verify the project</a>
+</p>
+
+# FORMA
+
+Turn a single image into a textured mesh, inspect it from different angles and export it for use in another 3D editor. FORMA runs in a browser and as a Windows desktop application.
+
+## One image, three views
+
+| Input PNG | Textured mesh | Wireframe at an angle |
+| :---: | :---: | :---: |
+| [![Transparent image of a blue and violet knot](./demo-input.png)](./demo-input.png) | [![Front of the generated knot](./docs/surface.png)](./docs/surface.png) | [![Mesh viewed from the side in wireframe mode](./docs/wire.png)](./docs/wire.png) |
+
+This example uses the **web editor** in Quality mode. The transparent PNG supplies the outline. Rotate the result to see how the outline gains thickness and where the crossing strands join. A single view leaves some overlaps ambiguous.
+
+**Reference export** &nbsp; 68,524 vertices · 137,072 triangles · 1 embedded texture · [GLB file](./docs/knot.glb?raw=true)
 
 ## Project details
 
@@ -16,65 +37,123 @@
 | **Supported Platforms** | Web browsers with WebGL 2 · Windows x64 desktop |
 | **Core Tech Stack** | `JavaScript` · `Three.js` · `Electron` · `Node.js` · `ONNX Runtime` |
 | **File Formats** | Import `JPG`, `PNG`, `WebP` · Save scenes as `.forma` · Export `GLB` and `PNG` |
-| **Verification** | [Run the project checks](#verify-without-ai-weights) · [View test code](./verify.cjs) |
-| **Status** | Web studio live on GitHub Pages · Desktop scene and video checks passed |
+| **Verification** | [Export check](./docs/check-export.cjs) · [Desktop test](./verify.cjs) |
+| **Status** | Live web editor · Windows desktop build · [Test results](#verify-the-project) |
 
-## Why FORMA?
+## Try the model in your browser
 
-FORMA lets you turn a photo into an editable surface, inspect its wireframe and combine it with other objects in a 3D scene. You can also start from a cube, sphere or other basic shape.
+1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio.trustworthyguppy64.chatgpt.site/studio/).
+2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on.
+3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
+4. Choose **Save** to keep an editable `.forma` scene, **Export GLB** for a portable model or **Save PNG** for a clean render.
 
-- **Web studio** — Import a JPG, PNG or WebP. U²-Net detects the subject in the browser. The editor estimates thickness from the outline, rounds the edges and mirrors the photo on the back. Use **Edit last cutout** to correct the selection. The first import downloads about 16 MB of runtime and model files. The photo stays on the device.
-- **Windows desktop** — Use the local AI engine with separate model weights to estimate a 3D mesh from a single image. Compare the [input PNG](./demo-input.png) with the [generated mesh](./result.png).
+[![Web editor with the knot selected, reconstruction settings at left and object properties at right](./docs/studio.png)](https://forma-studio.trustworthyguppy64.chatgpt.site/studio/)
 
-![FORMA workspace](./home.png)
+**Using your own photo?** Choose one object against a contrasting background. If nearby objects appear in the mesh, choose **Edit last cutout**, use **Erase** and **Restore**, then generate again. The first opaque photo can download about 16 MB of model and runtime files. Image processing happens in the browser.
 
-## Review the project
+## How FORMA estimates shape
 
-The silent, captioned recording shows the app importing a transparent PNG, generating a mesh locally, inspecting its wireframe and editing a second object. The input is a rendered knot. The recording skips most of the 55.5-second inference wait. The inferred geometry differs from the source, especially around overlapping loops.
+The browser and Windows app share an editor. They use different methods to create the first mesh.
 
-### Run on Windows x64
+| Stage | Browser | Windows desktop |
+| --- | --- | --- |
+| Select the subject | Use existing transparency or run U²-Net locally. A color-based fallback asks for review. | Use transparency or an ONNX segmentation model. |
+| Estimate depth | Measure distance from the outline to round the edges and join front and back surfaces. | Encode the image into three feature planes, sample a density grid and extract the surface with Surface Nets. |
+| Apply appearance | Mirror the front texture onto the back. | Project the photo onto visible faces and use inferred colors elsewhere. |
+| Requirements | WebGL 2 browser with WebAssembly support | Windows x64 and compatible model files for local AI inference |
 
-Install Node.js with npm. Open a terminal in this folder and run
+The browser estimates thickness. The desktop model infers hidden geometry. Neither can recover exact measurements or unseen details from a single photograph.
+
+### Follow the data through the code
+
+```mermaid
+flowchart LR
+    A[Photo] --> B[Editable cutout]
+    B --> C[Browser volume]
+    B --> D[Desktop inference]
+    C --> E[Three.js scene]
+    D --> E
+    F[Primitive shapes] --> E
+    E --> G[FORMA project]
+    E --> H[GLB model]
+    E --> I[PNG render]
+```
+
+| Area | Implementation |
+| --- | --- |
+| Browser import and mesh generation | [browser.js](./browser.js) · [reconstruct.js](./reconstruct.js) |
+| Selection and texture projection | [surface.js](./surface.js) |
+| Desktop inference and process bridge | [local-engine.cjs](./local-engine.cjs) · [main.js](./main.js) · [preload.js](./preload.js) |
+| Editing, rendering and export | [modeling.js](./modeling.js) · [studio.js](./studio.js) · [renderer.js](./renderer.js) |
+
+## Build a scene without a photo
+
+Choose **Model from scratch** or [download the editable scene](./modeling-demo.forma?raw=true) and choose **Open**. Add a cube, sphere, cylinder, cone, torus or plane. Select an object to edit its coordinates, base color, roughness and metallic finish.
+
+| Task | Control |
+| --- | --- |
+| Orbit, pan, zoom | Left drag, right drag, scroll |
+| Add a mesh or duplicate the selection | `Shift+A` or `Shift+D` |
+| Move, rotate, scale | `G`, `R`, `S` and the on-screen handles |
+| Frame a selection | `F` |
+| Present the scene | Turn on **Turntable** and **Hide edit handles** |
+
+## Verify the project
+
+### Check the reference model
+
+From the repository root, run this with Node.js. No package installation is needed for this check.
+
+```sh
+node docs/check-export.cjs
+```
+
+```text
+PASS | 68524 vertices | 137072 triangles | 1 embedded image
+```
+
+The [check](./docs/check-export.cjs) reads the committed GLB, checks the container length, finite coordinates, extent along all three axes, index bounds and embedded image range. It checks file structure, not reconstruction accuracy.
+
+### Run the Windows app and tests
+
+Install Node.js with npm. In PowerShell, run the following from a fresh checkout.
 
 ```powershell
 npm.cmd ci
+npm.cmd test
 npm.cmd start
 ```
 
-Choose **Model from scratch** or **Explore sample**. Neither requires a model download. To try a saved scene, choose **Open** and select `modeling-demo.forma`. Orbit with the left mouse button, pan with the right and zoom with the wheel.
+The [desktop test](./verify.cjs) saves a cube and sphere, adds a cone, reopens the saved scene, checks the object count, sphere color and position, then decodes the recording. These checks passed without running AI inference.
 
-### Verify without AI weights
-
-```powershell
-npm.cmd test
+```text
+PASS: create, edit, save and restore two objects
+PASS: demo video decodes
 ```
 
-The Electron test creates two objects, changes the sphere's color and height, saves a temporary scene, adds a third object and reopens the saved scene. It checks the object count, color and height, then decodes the demo video and checks its resolution. Expect two PASS messages. This test does not run AI inference.
+<details>
+<summary><strong>Desktop AI demo, model files and installer</strong></summary>
 
-For a manual check, select a mesh and use G, R or S to switch transform tools. Try Shift+D to duplicate and F to frame the selection. Use **Export GLB** for a 3D file or **Save PNG** for a clean image.
+[Watch the captioned recording](https://70174636.github.io/FORMA/FORMA-demo.webm) · [View the desktop result](./result.png)
 
-## Optional local image reconstruction
+The recording uses the same knot in **Fast** mode. It skips most of the 55.5-second inference wait on the demo PC. The recording also shows wireframe inspection and editing a second object.
 
-The large ONNX weights are separate from the repository and the Windows installer. On the configured demo PC they reside in `%LOCALAPPDATA%\FORMA-Models`. The app expects compatible exports with these filenames.
+To reproduce it, place compatible ONNX exports in `%LOCALAPPDATA%\FORMA-Models`. The desktop app reads this folder separately from the bundled browser assets.
 
 | File | Purpose |
 | --- | --- |
-| image_to_triplanes.onnx | Full precision TripoSR encoder |
-| mlp.onnx | Mesh decoder |
-| u2netp.onnx | Foreground segmentation |
-| tripo-int8.onnx | Optional Fast encoder |
-| isnet-general-use.onnx | Optional Quality segmentation |
+| `image_to_triplanes.onnx` | Full precision TripoSR encoder |
+| `mlp.onnx` | Density and color decoder |
+| `u2netp.onnx` | Foreground segmentation |
+| `tripo-int8.onnx` | Optional Fast encoder |
+| `isnet-general-use.onnx` | Optional Quality segmentation |
 
-To reproduce the recorded workflow on a configured PC, select **Import settings**, choose **Fast**, turn off **Auto generate**, import `demo-input.png`, inspect the cutout and click **Generate 3D**. A single view cannot fully determine hidden surfaces. The optional remote backend requires separate credentials and is unnecessary for the modeling demo.
+Choose **Import settings**, select **Fast**, disable **Auto generate**, import [demo-input.png](./demo-input.png) and click **Generate 3D** after reviewing the cutout.
 
-![Local reconstruction](./result.png)
+Run `npm.cmd run build` on Windows to create the installer. The installer does not supply the separate desktop model folder.
 
-## Source map
+</details>
 
-- `main.js` and `preload.js` handle Electron, files and the local inference process.
-- `local-engine.cjs` performs segmentation and mesh extraction.
-- `surface.js` handles the cutout and photo mapping.
-- `renderer.js`, `modeling.js` and `studio.js` implement scene editing and rendering.
-- `verify.cjs` contains the automated review test.
+## Credits
 
-Run `npm.cmd run build` to create the Windows installer. The bundled Three.js examples are covered by the license in `vendor/three-examples/LICENSE`.
+The repository includes [Three.js and example modules](./vendor/three-examples/LICENSE), [ONNX Runtime Web](./engine/ONNX-LICENSE.txt) and the [U²-Net segmentation model](./engine/U2NET-LICENSE.txt). FORMA uses [TripoSR](https://github.com/VAST-AI-Research/TripoSR) for the optional desktop reconstruction path.
