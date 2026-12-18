@@ -84,7 +84,7 @@ export function createCutout() {
             if(!ready)throw Error('Choose your photo again.');
             const pixels=rgba.slice();
             for(let i=0;i<alpha.length;i++)pixels[4*i+3]=alpha[i];
-            return {pixels,width:canvas.width,height:canvas.height,photo};
+            return {pixels,width:canvas.width,height:canvas.height};
         },
         clear(){ready=false;last=null;history=[];rgba=alpha=base=null;canvas.width=canvas.height=photo.width=photo.height=preview.width=preview.height=1}
     };

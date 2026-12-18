@@ -39,22 +39,9 @@ if(!window.formaAPI){
             return {success:true,projectData:JSON.parse(await file.text())};
         },
         local:segment,
-        volume:(source,fast,textured)=>buildVolume(source,fast,textured,id('shapeProfile').value,Number(id('thickness').value)/100)
+        volume:buildVolume
     };
     id('offline').parentElement.hidden=true;
-    id('qualityNote').insertAdjacentHTML('afterend',`
-        <label for="shapeProfile">3D shape</label>
-        <select id="shapeProfile" style="width:100%;margin:6px 0 10px">
-            <option value="auto">Auto · from outline</option>
-            <option value="natural">Natural</option>
-            <option value="round">Round · balls, fruit</option>
-            <option value="box">Boxy · bags, boxes</option>
-            <option value="thin">Thin · logos, signs</option>
-        </select>
-        <label for="thickness">Thickness · <output id="depthValue">100%</output></label>
-        <input type="range" id="thickness" min="25" max="200" step="5" value="100" style="width:100%">
-        <p class="hint">Set before import or edit the last cutout and generate again.</p>`);
-    id('thickness').oninput=e=>id('depthValue').textContent=e.target.value+'%';
     id('qualityNote').textContent='Fine mesh · Mirrored back';
     id('clean').checked=true;
     id('engineStatus').textContent='FORMA Web';
