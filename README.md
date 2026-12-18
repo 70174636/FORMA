@@ -10,7 +10,8 @@
 | **Contact Email** | [70174636@student.uol.edu.pk](mailto:70174636@student.uol.edu.pk) |
 | **GitHub Profile** | [github.com/70174636](https://github.com/70174636) |
 | **Repository URL** | [github.com/70174636/FORMA](https://github.com/70174636/FORMA) |
-| **Live Deployed Link** | [https://70174636.github.io/FORMA/](https://70174636.github.io/FORMA/) |
+| **Live Deployed Link** | [https://70174636.github.io/FORMA/web/](https://70174636.github.io/FORMA/web/) |
+| **Web Studio** | [Open the 3D editor](https://70174636.github.io/FORMA/) |
 | **Demo Video** | [Watch the desktop AI workflow](https://70174636.github.io/FORMA/FORMA-demo.webm) · [Download the recording](./FORMA-demo.webm?raw=true) |
 | **Supported Platforms** | Web browsers with WebGL 2 · Windows x64 desktop |
 | **Core Tech Stack** | `JavaScript` · `Three.js` · `Electron` · `Node.js` · `ONNX Runtime` |

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c1b">
+<title>FORMA — 3D modeling in your browser</title>
+<meta name="description" content="Create a 3D scene in FORMA, explore photo relief and watch the desktop AI reconstruction demo by Fiza Nadeem.">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 78% 21%,#212251 0,transparent 37%),#080c1b;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}
+main,nav,footer{width:min(1150px,89%);margin:auto}
+a{color:inherit;text-decoration:none}
+nav,footer,.actions,.brand{display:flex;align-items:center;gap:clamp(12px,2vw,32px)}
+nav,footer{padding:23px 0;font-size:14px;color:#bec9e8}
+nav{border-bottom:1px solid #ffffff16}
+.brand{margin-right:auto;gap:10px;color:white;font-weight:800;letter-spacing:3px;font-size:20px}
+nav a:hover,footer a:hover{color:white}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:13px 23px;border-radius:12px;border:1px solid #ffffff24;background:#ffffff08;font-size:15px;font-weight:600;color:white}
+.btn:hover{filter:brightness(1.2);border-color:#afbcff}
+.primary{background:linear-gradient(110deg,#4465eb,#7350dc);box-shadow:0 8px 40px #4348f32b}
+nav .btn{padding:9px 16px;font-size:14px}
+.hero,.demo{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3%;padding:clamp(48px,7vw,100px) 0}
+small{color:#8fcaff;letter-spacing:2.5px;font-weight:650;font-size:11px;text-transform:uppercase}
+h1,h2{line-height:1.04;letter-spacing:-.055em;margin:20px 0}
+h1{font-size:clamp(44px,6.3vw,86px)}
+h1 span{background:linear-gradient(100deg,#70defe,#989aff 54%,#d899ff);background-clip:text;color:transparent}
+p{color:#b4bfda;max-width:460px;font-size:clamp(16px,1.35vw,19px);margin:20px 0 32px}
+.actions{gap:12px;flex-wrap:wrap}
+figure{margin:0;text-align:center;position:relative;background:radial-gradient(ellipse,#465af229,transparent 70%)}
+#art{display:block;width:100%;aspect-ratio:1.15;object-fit:contain;touch-action:pan-y;cursor:grab}
+#art:active{cursor:grabbing}
+figcaption{color:#a8b7e0;font-size:12px;letter-spacing:.7px}
+.demo{grid-template-columns: .8fr 1.2fr;border-block:1px solid #ffffff20;gap:6%}
+h2{font-size:clamp(34px,4vw,54px)}
+video{display:block;width:100%;border:1px solid #42496b;border-radius:18px;box-shadow:0 20px 60px #0006}
+footer{justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){
+nav .secondary{display:none}.brand{font-size:16px}.hero,.demo{grid-template-columns:1fr;gap:26px}
+h1{font-size:clamp(44px,11vw,68px)}.hero{padding:46px 0 32px}#art{max-height:340px}
+.btn{padding:12px 14px;font-size:14px}p{margin-bottom:22px}.demo{padding:40px 0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+<a href="./" class="brand"><svg width="30" height="32" viewBox="0 0 26 28" fill="none" stroke="#96acff" stroke-width="1.8"><path d="M2 7 13 1 24 7 13 13 2 7V20L13 27V13M24 7V20L13 27M2 13L13 20 24 13"/></svg>FORMA</a>
+<a class="secondary" href="#demo">Demo</a><a class="secondary" href="https://github.com/70174636/FORMA">GitHub ↗</a>
+<a class="btn" href="../">Launch Studio ↗</a>
+</nav>
+<main>
+<section class="hero">
+<div><small>Browser-based 3D studio</small>
+<h1>From image<br>to <span>3D form.</span></h1>
+<p>Turn a photo into a raised surface, build with simple shapes and export your scene as a GLB. Start in your browser without installing anything.</p>
+<div class="actions"><a class="btn primary" href="../">Launch Studio ↗</a><a class="btn" href="#demo">▷ &nbsp;Watch demo</a></div>
+</div>
+<figure><img id="art" src="../demo-input.png" alt="Blue and violet knotted 3D surface"><figcaption id="hint">FORMA &nbsp; / &nbsp; Torus knot</figcaption></figure>
+</section>
+<section class="demo" id="demo">
+<div><small>Desktop AI demo</small><h2>See the mesh take shape.</h2>
+<p>Watch the Windows app reconstruct a mesh from one image, reveal its wireframe and edit a second object. Full AI reconstruction runs on desktop with separate model weights.</p>
+<a href="../FORMA-demo.webm" download>Download video ↓</a></div>
+<video controls playsinline preload="metadata" poster="../result.png" aria-label="Captioned desktop reconstruction demo" src="../FORMA-demo.webm"></video>
+</section>
+</main>
+<footer><span>FORMA &nbsp; / &nbsp; Fiza Nadeem</span><a href="https://github.com/70174636/FORMA#project-details">Source and verification ↗</a></footer>
+<script type="module">
+import * as T from '../vendor/three.module.js';
+const image=document.querySelector('#art');
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.1,40);
+camera.position.z=6.1;
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+const c=renderer.domElement;
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+const geo=new T.TorusKnotGeometry(1,.36,160,24);
+const colors=[],p=geo.attributes.position;
+for(let i=0;i<p.count;i++)new T.Color().setHSL(.66+p.getX(i)*.084,.93,.54).toArray(colors,i*3);
+geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+const knot=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.38,flatShading:true}));
+knot.add(new T.LineSegments(new T.WireframeGeometry(geo),new T.LineBasicMaterial({color:0xddeeff,transparent:true,opacity:.14})));
+scene.add(knot,new T.HemisphereLight(0xffffff,0x8980ed,1.65));
+const sun=new T.DirectionalLight(0xeaf5ff,2.6);sun.position.set(-2,4,3);scene.add(sun);
+knot.rotation.set(.48,0,-.46);
+image.replaceWith(c);c.id='art';c.setAttribute('aria-label',image.alt);c.tabIndex=0;
+document.querySelector('#hint').textContent='Drag to rotate  ·  Torus knot';
+function render(){renderer.render(scene,camera)}
+new ResizeObserver(()=>{
+if(!c.clientHeight)return;
+camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();
+renderer.setSize(c.clientWidth,c.clientHeight,false);render();
+}).observe(c);
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){knot.rotation.y+=e.movementX*.012;knot.rotation.x+=e.movementY*.012;render()}};
+c.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){knot.rotation.y+=e.key==='ArrowLeft'?-.15:.15;render()}};
+</script>
+</body>
+</html>
