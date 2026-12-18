@@ -1,7 +1,7 @@
-[![FORMA — Image to 3D Studio for web and desktop](./docs/cover.svg)](https://forma-studio.trustworthyguppy64.chatgpt.site/)
+[![FORMA — Image to 3D Studio for web and desktop](./docs/cover.svg)](https://forma-studio-3d.vercel.app/)
 
 <p align="center">
-  <strong><a href="https://forma-studio.trustworthyguppy64.chatgpt.site/studio/">Launch Studio</a></strong>
+  <strong><a href="https://forma-studio-3d.vercel.app/studio/">Launch Studio</a></strong>
   &nbsp; · &nbsp; <a href="https://70174636.github.io/FORMA/FORMA-demo.webm">Watch the demo</a>
   &nbsp; · &nbsp; <a href="./docs/knot.glb?raw=true">Download the 3D model</a>
   &nbsp; · &nbsp; <a href="#verify-the-project">Verify the project</a>
@@ -31,8 +31,8 @@ This example uses the **web editor** in Quality mode. The transparent PNG suppli
 | **Contact Email** | [70174636@student.uol.edu.pk](mailto:70174636@student.uol.edu.pk) |
 | **GitHub Profile** | [github.com/70174636](https://github.com/70174636) |
 | **Repository URL** | [github.com/70174636/FORMA](https://github.com/70174636/FORMA) |
-| **Live Deployed Link** | [https://forma-studio.trustworthyguppy64.chatgpt.site](https://forma-studio.trustworthyguppy64.chatgpt.site) |
-| **Web Studio** | [Open the 3D editor](https://forma-studio.trustworthyguppy64.chatgpt.site/studio/) · [GitHub Pages mirror](https://70174636.github.io/FORMA/) |
+| **Live Deployed Link** | [https://forma-studio-3d.vercel.app](https://forma-studio-3d.vercel.app) |
+| **Web Studio** | [Open the 3D editor](https://forma-studio-3d.vercel.app/studio/) · [GitHub Pages mirror](https://70174636.github.io/FORMA/) |
 | **Demo Video** | [Watch the desktop AI workflow](https://70174636.github.io/FORMA/FORMA-demo.webm) · [Download the recording](./FORMA-demo.webm?raw=true) |
 | **Supported Platforms** | Web browsers with WebGL 2 · Windows x64 desktop |
 | **Core Tech Stack** | `JavaScript` · `Three.js` · `Electron` · `Node.js` · `ONNX Runtime` |
@@ -42,12 +42,12 @@ This example uses the **web editor** in Quality mode. The transparent PNG suppli
 
 ## Try the model in your browser
 
-1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio.trustworthyguppy64.chatgpt.site/studio/).
+1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio-3d.vercel.app/studio/).
 2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on.
 3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
 4. Choose **Save** to keep an editable `.forma` scene, **Export GLB** for a portable model or **Save PNG** for a clean render.
 
-[![Web editor with the knot selected, reconstruction settings at left and object properties at right](./docs/studio.png)](https://forma-studio.trustworthyguppy64.chatgpt.site/studio/)
+[![Web editor with the knot selected, reconstruction settings at left and object properties at right](./docs/studio.png)](https://forma-studio-3d.vercel.app/studio/)
 
 **Using your own photo?** Choose one object against a contrasting background. If nearby objects appear in the mesh, choose **Edit last cutout**, use **Erase** and **Restore**, then generate again. The first opaque photo can download about 16 MB of model and runtime files. Image processing happens in the browser.
 
