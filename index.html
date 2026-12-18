@@ -18,24 +18,51 @@
 }
 </script>
 <style>
-@media(prefers-reduced-motion:no-preference){
- body::before,body::after{position:fixed;inset:0;pointer-events:none;z-index:99998;display:grid;place-items:center}
- body::before{content:"";background:radial-gradient(ellipse at center,#252362,#0b1027 50%,#050817);animation:formaCurtain 2.35s both}
- body::after{content:"FORMA";z-index:99999;font:800 clamp(36px,8vw,94px)/1 system-ui,sans-serif;letter-spacing:.19em;text-indent:.19em;color:#edf6ff;text-shadow:0 0 34px #749cff99;padding-top:126px;animation:formaWord 2.15s both}
+
+ body.show-intro::before,body.show-intro::after{position:fixed;inset:0;pointer-events:none;z-index:99998;display:grid;place-items:center}
+ body.show-intro::before{content:"";background:radial-gradient(ellipse at center,#252362,#0b1027 50%,#050817);animation:formaCurtain 3s both}
+ body.show-intro::after{content:"FORMA";z-index:99999;font:800 clamp(36px,8vw,94px)/1 system-ui,sans-serif;letter-spacing:.19em;text-indent:.19em;color:#edf6ff;text-shadow:0 0 34px #749cff99;padding-top:126px;animation:formaWord 2.8s both}
  @keyframes formaCurtain{0%,71%{opacity:1}100%{opacity:0;visibility:hidden}}
  @keyframes formaWord{0%,12%{opacity:0;letter-spacing:.55em;transform:translateY(18px)}46%,78%{opacity:1;letter-spacing:.19em;transform:translateY(0)}100%{opacity:0;transform:translateY(-15px);visibility:hidden}}
  @keyframes formaSpinIn{0%{opacity:0;transform:perspective(500px) rotateY(-225deg) scale(.2)}45%,80%{opacity:1;transform:perspective(500px) rotateY(0deg) scale(1)}100%{opacity:0;transform:perspective(500px) rotateY(90deg) scale(1.45);visibility:hidden}}
- body:focus-within::before,body:focus-within::after,body:focus-within .forma-intro{visibility:hidden!important}
- .forma-intro{position:fixed;pointer-events:none;z-index:100000;top:calc(50% - 104px);left:calc(50% - 42px);width:84px;height:91px;filter:drop-shadow(0 0 15px #7d69ff);animation:formaSpinIn 2.12s both}
- .forma-intro path{stroke-dasharray:150;animation:formaDraw 1.06s both}
- .hero>div:first-child>*,.intro>*,.launchpad,.welcome-icon img{animation-delay:1.88s!important}
-}
-@media(prefers-reduced-motion:reduce){.forma-intro{display:none}}
+ .forma-intro{display:none}
+ .show-intro .forma-intro{display:block;position:fixed;pointer-events:none;z-index:100000;top:calc(50% - 104px);left:calc(50% - 42px);width:84px;height:91px;filter:drop-shadow(0 0 15px #7d69ff);animation:formaSpinIn 2.8s both}
+ .show-intro .forma-intro path{stroke-dasharray:150;animation:formaDraw 1.06s both}
+ #replayIntro{font:600 14px system-ui;color:#abcaff;background:none;display:block;border:none;cursor:pointer;padding:10px 0;margin:6px 0}
+ #replayIntro:hover{text-decoration:underline}
+ .show-intro #replayIntro{visibility:hidden}
 </style>
 </head>
 
 <body>
 <svg class="forma-intro" aria-hidden="true" viewBox="0 0 26 28" fill="none" stroke-width="1.7" stroke-linejoin="round"><defs><linearGradient id="introTint" x2="1" y2="1"><stop stop-color="#85faff"/><stop offset="1" stop-color="#b18aff"/></linearGradient></defs><path stroke="url(#introTint)" d="M2 7 13 1 24 7 13 13 2 7V20L13 27V13M24 7V20L13 27M2 13L13 20 24 13"/></svg>
+<script>
+(() => {
+    const page=document.body;
+    function play(){
+        page.classList.remove('show-intro');
+        void page.offsetWidth;
+        page.classList.add('show-intro');
+    }
+    page.addEventListener('animationend',e=>{
+        if(e.animationName==='formaCurtain')page.classList.remove('show-intro');
+    });
+    document.addEventListener('DOMContentLoaded',()=>{
+        const button=document.createElement('button');
+        button.id='replayIntro';
+        button.textContent='↻ Replay intro';
+        button.onclick=play;
+        document.querySelector('.intro,.hero > div').append(button);
+    });
+    function start(){
+        if(document.hidden)return;
+        document.removeEventListener('visibilitychange',start);
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+    }
+    document.addEventListener('visibilitychange',start);
+    start();
+})();
+</script>
 
     <div id="app">
 
