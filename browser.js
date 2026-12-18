@@ -87,9 +87,9 @@ if(!window.formaAPI){
         const pack=document.createElement('input');
         pack.type='file';pack.accept='.forma-ai';pack.id='aiPack';pack.hidden=true;
         const pick=document.createElement('button');
-        pick.textContent='Use existing AI pack (optional)';
+        pick.textContent='Use desktop AI pack';
         pick.style.cssText='margin-top:10px;color:#abe0ff;border:1px solid #475e94;background:#172344;padding:8px 14px;border-radius:8px';
-        document.querySelector('.intro small').after(document.createElement('br'),pick,pack);
+        id('qualityNote').after(pick,pack);
         const lite=location.hostname==='forma-lite.example';
         let highFile,remembered,classic=false;
         async function usePack(file){
@@ -231,7 +231,7 @@ if(!window.formaAPI){
         window.formaAPI.timed=!lite;
         id('qualityNote').textContent='TripoSR · Desktop quality';
         id('localStatus').textContent='Quality · TripoSR in browser';
-        document.querySelector('.intro p').textContent='Auto uses available AI or builds a textured 3D preview from the outline. For full reconstruction, choose Quality in Import settings.';
+        document.querySelector('.intro p').textContent='Quality and Fast use TripoSR. Select FORMA-Desktop.forma-ai in Import settings to reuse your local models. Preview can estimate depth from the outline.';
     }
     const style=document.createElement('style');
     style.textContent=`

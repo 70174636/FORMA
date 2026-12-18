@@ -36,7 +36,7 @@ window.addEventListener('DOMContentLoaded', () => {
    const gltfExporter = new GLTFExporter(); 
 
     // LOAD AI-GENERATED GLB MODEL
-    function loadAIModel(modelBase64 = null, local = null) {
+    function loadAIModel(modelBase64 = null, local = null, outlineOnly = false) {
         return new Promise((resolve, reject) => {
 
             // PROCESS LOADED GLB
@@ -70,8 +70,8 @@ window.addEventListener('DOMContentLoaded', () => {
                             mesh.matrixAutoUpdate = true;
                             mesh.userData.yUp = true;
 
-                            mesh.userData.name = 'AI Generated Model';
-                            mesh.userData.geometryName = 'AI Mesh';
+                            mesh.userData.name = outlineOnly?'Outline preview':'AI Generated Model';
+                            mesh.userData.geometryName = outlineOnly?'Outline preview':'AI Mesh';
                             mesh.userData.locked = false;
                             mesh.userData.isAIModel = true;
 
@@ -110,7 +110,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     selectObject(meshes[0]);
                     frameModels(meshes);
 
-                    console.log('AI-generated model loaded successfully.');
+                    console.log(outlineOnly?'Outline preview loaded.':'AI-generated model loaded successfully.');
 
                     resolve(true);
 
@@ -1471,7 +1471,7 @@ if (loadProjectBtn) {
         el('quality').setAttribute('aria-pressed',!timed&&!fast);
         el('quick').setAttribute('aria-pressed',!timed&&fast);
         if(timed){
-            el('qualityNote').textContent='Available AI or outline preview';
+            el('qualityNote').textContent='May only estimate depth from the outline';
             return;
         }
         el('qualityNote').textContent=window.formaAPI.webAI?(fast?(location.hostname==='forma-lite.example'?'Outline preview':'TripoSR · Quick mesh'):'TripoSR · Fine mesh'):fast?'Quick mesh preview':'Full precision · Fine mesh';
@@ -1480,9 +1480,9 @@ if (loadProjectBtn) {
     el('quick').onclick=()=>qualityMode(true);
     if(autoMode){
         autoMode.id='timedMode';
-        autoMode.textContent='Auto';
+        autoMode.textContent='Preview';
         autoMode.onclick=()=>qualityMode(true,true);
-        el('quality').before(autoMode);
+        el('quick').after(autoMode);
     }
     el('buildSubject').onclick=()=>generateBtn.click();
     // IMAGE IMPORT FUNCTION
@@ -1546,7 +1546,7 @@ if (loadProjectBtn) {
     const offline = document.getElementById('offline');
     const automatic = document.getElementById('automatic');
     const fastMode = document.getElementById('fastMode');
-    if(autoMode)qualityMode(true,true);
+    if(autoMode)qualityMode(true);
     const progress = document.getElementById('progress');
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
@@ -1557,7 +1557,7 @@ if (loadProjectBtn) {
         }
         async function outline(){
             const mesh=window.formaAPI.volume(source,fastMode.checked&&!window.formaAPI.timed,el('photoDetail').checked);
-            await loadAIModel(null,mesh);
+            await loadAIModel(null,mesh,true);
             mesh.geometry.dispose();
             mesh.material.dispose();
             const elapsed=window.formaAPI.timed?' · '+Math.round((performance.now()-window.formaAPI.started)/1000)+' s':'';
