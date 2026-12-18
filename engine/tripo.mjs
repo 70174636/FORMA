@@ -1,6 +1,7 @@
 import * as ort from './ort.wasm.min.mjs';
 import {surfaceNets} from './nets.mjs';
-ort.env.wasm.numThreads=1;
+import {segment} from './subject.mjs';
+ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(3,navigator.hardwareConcurrency||1):1;
 const tensor=(data,dims)=>new ort.Tensor('float32',data,dims);
 const stage=message=>postMessage({message});
 const options={executionProviders:['wasm'],graphOptimizationLevel:'basic',enableMemPattern:false,enableCpuMemArena:false};
@@ -34,10 +35,9 @@ async function getFile(){
     return entry.getFile();
 }
 const binary=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
-async function encode(image,file){
+async function encode(image,file,layers){
     if(!file)file=await getFile();
     if(file.size!==size)throw Error('Expected the 1.68 GB image_to_triplanes.onnx file.');
-    const layers=await (await fetch(new URL('./layers.json',import.meta.url))).json();
     const values={image:tensor(image,[1,3,512,512])};
     // Layer boundaries keep each ONNX graph small enough for 32-bit WebAssembly.
     for(const [i,{head,spans,tail,hash}] of layers.entries()){
@@ -60,9 +60,15 @@ async function encode(image,file){
     }
     return values.triplanes;
 }
-self.onmessage=async({data:{pixels,width,height,file}})=>{
+self.onmessage=async({data:job})=>{
     try{
-        const bytes=await build(pixels,width,height,file);
+        ort.env.wasm.wasmBinary=job.wasm;
+        if(job.maskOnly){
+            const result=await segment({...job,ort});
+            postMessage(result,[result.bytes.buffer]);
+            return;
+        }
+        const bytes=await build(job);
         postMessage({bytes},[bytes.buffer]);
     }catch(e){postMessage({error:String(e.message||e)})}
 };
@@ -90,9 +96,10 @@ function prepare(pixels,w,h) {
 }
 
 
-async function build(pixels,w,h,file){
-    const triplanes=await encode(prepare(pixels,w,h),file);
-    const decoder=await ort.InferenceSession.create(new URL('./mlp.onnx',import.meta.url).href,options);
+async function build({pixels,width,height,file,layers,weights}){
+    const triplanes=await encode(prepare(pixels,width,height),file,layers);
+    stage('Preparing mesh decoder…');
+    const decoder=await ort.InferenceSession.create(weights,options);
     const [batch,np,channels,H,W]=triplanes.dims;
     if(batch!==1||np!==3||channels!==40||H!==W) throw Error('Unexpected triplane shape '+triplanes.dims);
     const planes=triplanes.data;

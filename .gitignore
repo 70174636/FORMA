@@ -3,6 +3,7 @@ dist/
 dist-*/
 .env*
 *.onnx
+*.forma-ai
 !engine/u2netp.onnx
 !engine/mlp.onnx
 *.exe

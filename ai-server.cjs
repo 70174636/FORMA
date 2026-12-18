@@ -3,7 +3,7 @@ const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
 const {spawn}=require('node:child_process');
 const host='127.0.0.1:41738', local='http://'+host;
 
-const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png','.glb':'model/gltf-binary','.webm':'video/webm','.forma':'application/json'};
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.glb':'model/gltf-binary','.webm':'video/webm','.forma':'application/json'};
 let busy=false;
 http.createServer(async(req,res)=>{
     const end=(status,data='')=>{res.statusCode=status;res.end(data)};
@@ -11,7 +11,7 @@ http.createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     if(req.method==='GET'){
         const file=req.url.split('?')[0].replace(/^\/$/,'/index.html');
-        if(!/^\/(?:[\w.-]+|vendor\/[\w./-]+)$/.test(file)||file.includes('..'))return end(404);
+        if(!/^\/(?:[\w.-]+|vendor\/[\w./-]+|engine\/(?:assets|subject)\.mjs)$/.test(file)||file.includes('..'))return end(404);
         const type=mime[path.extname(file)];
         if(!type||!fs.existsSync(path.join(__dirname,file)))return end(404);
         res.setHeader('Content-Type',type);

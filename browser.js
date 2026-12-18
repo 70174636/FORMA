@@ -1,4 +1,6 @@
-import { segment, buildVolume } from './reconstruct.js';
+import { buildVolume } from './reconstruct.js';
+import { loadAssets, openPack } from './engine/assets.mjs';
+import { segment } from './engine/subject.mjs';
 
 if(!window.formaAPI){
     const id=name=>document.getElementById(name);
@@ -81,6 +83,25 @@ if(!window.formaAPI){
     }
     if(!ai){
         let modelFile;
+        const pack=document.createElement('input');
+        pack.type='file';pack.accept='.forma-ai';pack.id='aiPack';pack.hidden=true;
+        const pick=document.createElement('button');
+        pick.textContent='Load AI pack';
+        pick.style.cssText='margin-top:10px;color:#abe0ff;border:1px solid #475e94;background:#172344;padding:8px 14px;border-radius:8px';
+        document.querySelector('.intro small').after(document.createElement('br'),pick,pack);
+        pick.onclick=()=>pack.click();
+        pack.onchange=async()=>{
+            if(!pack.files.length)return;
+            pick.disabled=true;
+            pick.textContent='Checking AI pack…';
+            try{
+                modelFile=await openPack(pack.files[0]);
+                pick.textContent='✓ AI pack ready · Import image';
+                id('qualityNote').textContent='TripoSR · Local AI pack';
+                id('localStatus').textContent='AI pack ready';
+            }catch(e){pick.textContent='Load AI pack';alert(e.message)}
+            finally{pack.value='';pick.disabled=false}
+        };
         const setup=document.createElement('dialog');
         setup.style.cssText='margin:auto;background:#141d35;color:#eef3ff;border:1px solid #495b82;border-radius:18px;max-width:min(440px,90vw);padding:24px;line-height:1.5';
         setup.innerHTML=`<h2>TripoSR · Quality</h2>
@@ -107,11 +128,26 @@ if(!window.formaAPI){
             throw Error('Setup cancelled. Choose Fast for an outline preview.');
         };
         window.formaAPI.local=async job=>{
-            if(job.maskOnly)return segment(job);
-            const worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
-            report('Preparing TripoSR…');
+            const controller=new AbortController();
+            const signal=controller.signal;
+            const cancel=id('removeImageBtn');
+            const abort=()=>controller.abort();
+            cancel.disabled=false;
+            cancel.addEventListener('click',abort);
+            let worker,timer;
             try{
-                return await new Promise((resolve,reject)=>{
+                if(job.maskOnly){
+                    let clear=0;
+                    for(let i=3;i<job.pixels.length;i+=4)if(job.pixels[i]<32)clear++;
+                    if(clear>.03*job.width*job.height)return segment(job);
+                }
+                const assets=await loadAssets(job.maskOnly,signal,report);
+                signal.throwIfAborted();
+                report(job.maskOnly?'Finding subject…':'Preparing TripoSR…');
+                worker=new Worker(new URL('./engine/tripo.mjs',import.meta.url),{type:'module'});
+                const result=await new Promise((resolve,reject)=>{
+                    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+                    if(job.maskOnly)timer=setTimeout(()=>reject(Error('Subject detection timed out.')),30000);
                     worker.onerror=e=>reject(Error(e.message||'TripoSR stopped. Close other tabs and retry.'));
                     worker.onmessage=async({data})=>{
                         if(data.setup){
@@ -119,13 +155,24 @@ if(!window.formaAPI){
                         }else if(data.error){
                             modelFile=null;
                             reject(Error(data.error));
-                        }else if(data.bytes)resolve({bytes:data.bytes,engine:'original'});
+                        }else if(data.bytes)resolve({...data,engine:'original'});
                         else report(data.message);
                     };
-                    worker.postMessage({...job,file:modelFile});
+                    worker.postMessage({...job,...assets,file:job.maskOnly?null:modelFile});
                 });
-            }catch(error){report(error.message);throw error}
-            finally{worker.terminate()}
+                if(job.maskOnly)report(result.fallback?'Basic cutout · Review selection':'Subject detected');
+                return result;
+            }catch(error){
+                if(signal.aborted){report('Cancelled');throw signal.reason}
+                report(error.message);
+                if(job.maskOnly)return segment(job);
+                throw error;
+            }finally{
+                clearTimeout(timer);
+                worker?.terminate();
+                cancel.removeEventListener('click',abort);
+                cancel.disabled=true;
+            }
         };
         window.formaAPI.webAI=true;
         id('qualityNote').textContent='TripoSR · 1.68 GB first use';

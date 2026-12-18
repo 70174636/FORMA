@@ -1419,7 +1419,17 @@ if (loadProjectBtn) {
         el('workArea').hidden=!offline.checked;
         imagePreview.classList.toggle('processing',!edit);
     }
+    const retryMask=document.createElement('button');
+    retryMask.textContent='Retry detection';
+    retryMask.hidden=true;
+    if(window.formaAPI.webAI)changeImageBtn.before(retryMask);
+    retryMask.onclick=async()=>{
+        if(busy||!selectedImagePath)return;
+        try{await prepareCutout(true)}
+        catch(error){if(error.name==='AbortError')clearPreview();else alert(error.message)}
+    };
     async function prepareCutout(allowAuto) {
+        retryMask.hidden=true;
         if(!offline.checked) {showTools(true);return}
         setBusy(true);
         showTools(false);
@@ -1431,6 +1441,7 @@ if (loadProjectBtn) {
         } finally {setBusy(false);showTools(true)}
         progress.textContent=found?'Review cutout':'Use Restore or Keep all to select your subject';
         if(cutout.reviewRequired){
+            retryMask.hidden=false;
             progress.textContent='Check the selection. Erase background or restore the subject before generating.';
         }else if(allowAuto && automatic.checked && found)generateBtn.click();
     }
@@ -1495,6 +1506,7 @@ if (loadProjectBtn) {
             console.log('Image loaded successfully:', imagePath.split(/[\\/]/).pop());
 
         } catch (error) {
+            if(error.name==='AbortError'){clearPreview();return}
             console.error('Image upload error:', error);
             alert('Unable to load image. Please try again.');
         }
@@ -1587,6 +1599,7 @@ if (loadProjectBtn) {
                 status.textContent = 'Connected';
 
             } catch (error) {
+                if(error.name==='AbortError')return;
                 console.error('AI generation error:', error);
 
                 if (error.message.includes('Open Connect Kaggle')) { open.click(); return; }
@@ -1626,7 +1639,7 @@ if (loadProjectBtn) {
         imagePreview.classList.add('hidden');
         renderObjectList();
     }
-    removeImageBtn.onclick = clearPreview;
+    removeImageBtn.onclick = ()=>{if(!busy)clearPreview()};
 
     let busy = false;
     let clockId;
@@ -1642,6 +1655,7 @@ if (loadProjectBtn) {
     const sample = document.getElementById('sample');
     function setBusy(value) {
         busy = value;
+        if(value)retryMask.hidden=true;
         setClock(value);
         for (const btn of [offline, automatic, fastMode, tools, refine, el("quick"),el("quality"),el("photoDetail"),el("buildSubject"),sample, importBtn, changeImageBtn, removeImageBtn, generateBtn, loadProjectBtn, newProjectBtn]) btn.disabled = value;
     }

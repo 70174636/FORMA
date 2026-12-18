@@ -51,6 +51,10 @@ This archived example uses the earlier outline-based web editor. The transparent
 
 ## Try the model in your browser
 
+**On a slow connection**, choose **Load AI pack** before importing a photo. Select `FORMA-AI.forma-ai`, wait for **AI pack ready**, then choose **Import image**. The online Studio reads the runtime, cutout model, decoder and encoder from the file for this tab. The website and its scripts still require internet access. Select the pack again after reloading.
+
+To create a pack from an existing encoder, use Node.js in the repository folder and run `node docs/make-ai-pack.cjs "path/to/image_to_triplanes.onnx"`. On a Windows development PC with the encoder in `%LOCALAPPDATA%\FORMA-Models`, the path is optional. Allow about 1.7 GB of free space. The pack contains model files only.
+
 1. [Download the knot image](./demo-input.png?raw=true) and open [FORMA Studio](https://forma-studio-3d.vercel.app/studio/).
 2. Choose **Import image**. Keep **Quality**, **Photo texture** and **Auto generate** on. Select **Download 1.68 GB** on first use or **Choose file** if you already have the [original ONNX encoder](https://huggingface.co/yapaymizeka/image-to-3d/tree/main). Keep the tab open for several minutes. The download is stored in browser storage until cleared or evicted. For a lightweight preview, select **Fast** before importing.
 3. Drag to orbit. Choose **Three-quarter** and **Wireframe** to inspect the surface. Use **Reset View** to return to the front.
@@ -108,6 +112,8 @@ Choose **Model from scratch** or [download the editable scene](./modeling-demo.f
 | Present the scene | Turn on **Turntable** and **Hide edit handles** |
 
 ## Verify the project
+
+Run `node docs/check-web-assets.mjs` with Node.js 24 to test the compressed runtime, a simulated download interruption, reuse across stages and local pack loading.
 
 ### Check the TripoSR files
 
