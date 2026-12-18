@@ -22,7 +22,7 @@ async function encode(image,file,layers){
                 const dir=await navigator.storage.getDirectory();
                 await dir.removeEntry(file.name);
             }
-            throw Error('TripoSR file does not match this version. Download the model again.');
+            throw Error('TripoSR file does not match this version. Retry generation to reload it.');
         }
         const model=await ort.InferenceSession.create(bytes,options);
         try{
@@ -45,7 +45,16 @@ self.onmessage=async({data:job})=>{
         if(job.maskOnly){
             if(job.high){
                 stage('IS-Net · Selecting subject at 1024 px…');
-                job.weights=await verified(job.high,'60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a');
+                try{
+                    job.weights=await verified(job.high,'60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a');
+                }catch(error){
+                    if(job.high.name==='isnet-60920e99.onnx'){
+                        const dir=await navigator.storage.getDirectory();
+                        await dir.removeEntry(job.high.name);
+                        throw Error('IS-Net verification failed. Retry detection to reload it.');
+                    }
+                    throw error;
+                }
             }
             const result=await segment({...job,ort});
             postMessage(result,[result.bytes.buffer]);

@@ -87,7 +87,7 @@ if(!window.formaAPI){
         const pack=document.createElement('input');
         pack.type='file';pack.accept='.forma-ai';pack.id='aiPack';pack.hidden=true;
         const pick=document.createElement('button');
-        pick.textContent='Load AI pack';
+        pick.textContent='Use existing AI pack (optional)';
         pick.style.cssText='margin-top:10px;color:#abe0ff;border:1px solid #475e94;background:#172344;padding:8px 14px;border-radius:8px';
         document.querySelector('.intro small').after(document.createElement('br'),pick,pack);
         const lite=location.hostname==='forma-lite.example';
@@ -130,37 +130,17 @@ if(!window.formaAPI){
             try{await usePack(pack.files[0])}catch(e){alert(e.message)}
             finally{pack.value='';pick.disabled=false}
         };
-        const setup=document.createElement('dialog');
-        setup.style.cssText='margin:auto;background:#141d35;color:#eef3ff;border:1px solid #495b82;border-radius:18px;max-width:min(440px,90vw);padding:24px;line-height:1.5';
-        setup.innerHTML='<h2>Set up 3D reconstruction</h2><p id="modelSize" style="margin:14px 0"></p>'+
-            '<p style="margin-bottom:16px">Use FORMA-Desktop.forma-ai for the Windows models. Your photos stay on this device.</p>'+
-            '<form method="dialog" style="display:flex;gap:8px;flex-wrap:wrap">'+
-            '<button value="get">Download models</button><button type="button" id="pickModel">Choose file</button><button value="cancel">Cancel</button>'+
-            '<input hidden type="file" accept=".onnx,.forma-ai" id="modelInput"></form>';
-        document.body.append(setup);
-        id('pickModel').onclick=()=>id('modelInput').click();
-        id('modelInput').onchange=()=>{if(id('modelInput').files.length)setup.close('file')};
         const report=message=>{id('localStatus').textContent=id('progress').textContent=message};
         async function ensureModels(job,signal){
             await restore;
-            if(lite&&job.fast)return;
-            if(!modelFile)modelFile=await stored('encoder');
-            const needHigh=!job.fast&&!classic&&!lite;
-            if(needHigh&&!highFile)highFile=await stored('cutout');
-            if(modelFile&&(!needHigh||highFile))return;
             signal.throwIfAborted();
-            const mb=(modelFile?0:1678)+(needHigh&&!highFile?179:0);
-            id('modelSize').textContent='Download '+mb+' MB from Hugging Face once in this browser, or choose a local AI pack or encoder.';
-            setup.returnValue='cancel';
-            await new Promise(resolve=>{setup.onclose=resolve;setup.showModal()});
-            if(setup.returnValue==='file'){
-                const f=id('modelInput').files[0];id('modelInput').value='';
-                if(f?.size===1678054860){modelFile=f;classic=!highFile;return}
-                if(f){await usePack(f);return}
+            if(job.maskOnly){
+                if(!job.fast&&!classic&&!lite&&!highFile){
+                    highFile=await stored('cutout')||await download('cutout',signal,report);
+                }
+            }else if(!modelFile){
+                modelFile=await stored('encoder')||await download('encoder',signal,report);
             }
-            if(setup.returnValue!=='get')throw new DOMException('Cancelled','AbortError');
-            if(needHigh&&!highFile)highFile=await download('cutout',signal,report);
-            if(!modelFile)modelFile=await download('encoder',signal,report);
         }
         let recent;
         window.formaAPI.local=async job=>{
@@ -172,7 +152,7 @@ if(!window.formaAPI){
             cancel.addEventListener('click',abort);
             let worker,timer,key;
             try{
-                await ensureModels(job,signal);
+
                 signal.throwIfAborted();
                 if(!job.maskOnly){
                     const hash=await crypto.subtle.digest('SHA-256',job.pixels);
@@ -184,6 +164,8 @@ if(!window.formaAPI){
                     for(let i=3;i<job.pixels.length;i+=4)if(job.pixels[i]<32)clear++;
                     if(clear>.03*job.width*job.height)return segment(job);
                 }
+                await ensureModels(job,signal);
+                signal.throwIfAborted();
                 const assets=await loadAssets(job.maskOnly,signal,report);
                 signal.throwIfAborted();
                 report(job.maskOnly?'Finding subject…':'Preparing TripoSR…');
@@ -195,6 +177,7 @@ if(!window.formaAPI){
                     worker.onmessage=async({data})=>{
                         if(data.error){
                             if(data.error.includes('verification failed')&&!desktopPack)highFile=null;
+                            if(data.error.includes('does not match'))modelFile=null;
                             reject(Error(data.error));
                         }else if(data.bytes)resolve({...data,engine:job.fast?'fast':'original'});
                         else report(data.message);
@@ -221,7 +204,7 @@ if(!window.formaAPI){
         window.formaAPI.webAI=true;
         id('qualityNote').textContent='TripoSR · Desktop quality';
         id('localStatus').textContent='Quality · TripoSR in browser';
-        document.querySelector('.intro p').textContent='Import one photo to build a 3D model. Choose your desktop AI pack or download the models once in this browser.';
+        document.querySelector('.intro p').textContent='Import a photo to start. On first use, Studio automatically downloads up to 1.86 GB of AI models. Your photo stays on this device.';
     }
     const style=document.createElement('style');
     style.textContent=`

@@ -1426,8 +1426,13 @@ if (loadProjectBtn) {
     retryMask.onclick=async()=>{
         if(busy||!selectedImagePath)return;
         try{await prepareCutout(true)}
-        catch(error){if(error.name==='AbortError')clearPreview();else alert(error.message)}
+        catch(error){if(error.name==='AbortError')clearPreview();else showDetectionError(error)}
     };
+    function showDetectionError(error){
+        showTools(false);
+        retryMask.hidden=false;
+        progress.textContent=error.message||'Detection failed. Try again.';
+    }
     async function prepareCutout(allowAuto) {
         retryMask.hidden=true;
         if(!offline.checked) {showTools(true);return}
@@ -1508,7 +1513,9 @@ if (loadProjectBtn) {
         } catch (error) {
             if(error.name==='AbortError'){clearPreview();return}
             console.error('Image upload error:', error);
-            if(window.formaAPI.webAI)clearPreview();
+            if(window.formaAPI.webAI&&selectedImagePath&&!imagePreview.classList.contains('hidden')){
+                showDetectionError(error);return;
+            }
             alert(error.message||'Unable to load image. Please try again.');
         }
     }
