@@ -20,12 +20,19 @@ Times below are in seconds, measured from photo drop until the viewport containe
 | Updated Vercel + Windows | Chair | 4.830 | 98.469 | 104.40 | 43,036 |
 | Updated Vercel + Windows | Shirt | 6.647 | 99.382 | 107.04 | 64,100 |
 | Updated Vercel + Windows | Jacket | 5.853 | 93.691 | 100.84 | 78,940 |
+| Final Vercel + Windows | Chair | 5.220 | 79.321 | 85.11 | 43,036 |
+| Final Vercel + Windows | Shirt | 4.592 | 76.430 | 82.05 | 64,100 |
+| Final Vercel + Windows | Jacket | 4.907 | 91.205 | 97.21 | 78,940 |
 
 These timings are individual runs. Memory pressure and system load varied. The baseline and updated Windows chair exports had identical SHA-256 hashes. The three different photos produced distinct binary GLBs, each with a texture. A reused result does not measure fresh inference.
 
 On the regular Vercel page with the existing desktop pack, the chair took 20.91 seconds for the cutout and 281.7 seconds for reconstruction and display. It produced 43,036 triangles. This isolates browser compute cost even when the large model files are already present. All four exported files also decoded independently with Three.js GLTFLoader. The desktop regression suite passed object edits, scene save/restore and demo decoding.
 
 For the updated Windows chair run, the subprocess reported encoder ready at 13.51 s, inference finished at 94.90 s and coloring at 98.04 s. The network and viewport were a small part of that run. The local engine releases native allocations on process exit to protect limited Windows RAM.
+
+The final run paused rendering under the image preview. Each photo triggered one mask request and one mesh request. The earlier and final Windows exports for each input were byte-identical. Fresh JPEG and PNG inputs were read locally. The exported GLBs reloaded separately with one texture each in 410, 259 and 348 ms respectively, including test transport. Run the check with Electron using `docs/verify-glb.cjs` followed by one or more GLB paths.
+
+The Kaggle session reported CUDA available and the new worker reported ready on its internal loopback route. An external readiness check of the old ngrok URL returned ERR_NGROK_3200. The new broker refused the wrong origin with HTTP 403 and returned HTTP 503 while disconnected. A successful GPU upload, generation and binary download on the public site still require an authenticated live ngrok tunnel.
 
 ## Backend protocol
 
