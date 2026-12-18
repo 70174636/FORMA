@@ -42,6 +42,8 @@
       "studio.css",
       "studio.js",
       "browser.js",
+      "reconstruct.js",
+      "engine/**/*",
       "modeling.js",
       "renderer.js",
       "local-engine.cjs",

@@ -53,6 +53,7 @@ export function createCutout() {
         remember();for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];draw();
     };
     return {
+        reviewRequired:false,
         async prepare(image,fast){
             ready=false;history=[];last=null;
             // Keep photo detail independent of the engine's 1024px mask limit.
@@ -74,6 +75,8 @@ export function createCutout() {
             if(result.bytes.length!==width*height)throw Error('Subject detection failed.');
             alpha=new Uint8ClampedArray(result.bytes);
             for(let i=0;i<alpha.length;i++)alpha[i]=Math.min(rgba[4*i+3],Math.max(0,(alpha[i]-70)*3));
+            const selected=alpha.reduce((count,v)=>count+(v>=128),0);
+            this.reviewRequired=!!window.formaAPI.volume && (result.fallback||selected>alpha.length*.96||selected<alpha.length*.01);
             base=alpha.slice();ready=true;draw();
             return alpha.some(x=>x>=128);
         },

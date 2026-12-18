@@ -1423,14 +1423,16 @@ if (loadProjectBtn) {
         if(!offline.checked) {showTools(true);return}
         setBusy(true);
         showTools(false);
-        progress.textContent='Selecting subject...';
+        progress.textContent=window.formaAPI.volume?'Detecting subject in browser…':'Selecting subject...';
         let found=false;
         try {
             await previewImage.decode();
             found=await cutout.prepare(previewImage,fastMode.checked);
         } finally {setBusy(false);showTools(true)}
         progress.textContent=found?'Review cutout':'Use Restore or Keep all to select your subject';
-        if(allowAuto && automatic.checked && found)generateBtn.click();
+        if(cutout.reviewRequired){
+            progress.textContent='Check the selection. Erase background or restore the subject before generating.';
+        }else if(allowAuto && automatic.checked && found)generateBtn.click();
     }
     refine.onclick=()=>{
         if(!lastPhoto||busy)return;
@@ -1446,7 +1448,7 @@ if (loadProjectBtn) {
         fastMode.checked=fast;
         el('quality').setAttribute('aria-pressed',!fast);
         el('quick').setAttribute('aria-pressed',fast);
-        el('qualityNote').textContent=fast?'Quick mesh preview':'Full precision · Fine mesh';
+        el('qualityNote').textContent=fast?'Quick mesh preview':window.formaAPI.volume?'Fine mesh · Mirrored back':'Full precision · Fine mesh';
     }
     el('quality').onclick=()=>qualityMode(false);
     el('quick').onclick=()=>qualityMode(true);
@@ -1508,12 +1510,12 @@ if (loadProjectBtn) {
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
         const source=cutout.snapshot();
-        if(window.formaAPI.relief){
-            const mesh=window.formaAPI.relief(source,fastMode.checked,el('photoDetail').checked);
+        if(window.formaAPI.volume){
+            const mesh=window.formaAPI.volume(source,fastMode.checked,el('photoDetail').checked);
             await loadAIModel(null,mesh);
             mesh.geometry.dispose();
             mesh.material.dispose();
-            el('localStatus').textContent='Photo relief · Generated in browser';
+            el('localStatus').textContent='3D mesh · Estimated depth';
             return;
         }
         const {pixels,width,height}=source;
@@ -1597,7 +1599,7 @@ if (loadProjectBtn) {
                 progress.textContent="";
                 setBusy(false);
                 if(selectedImagePath)showTools(true);
-                generateBtn.textContent = window.formaAPI.relief?'Build relief':'Generate 3D';
+                generateBtn.textContent = 'Generate 3D';
             }
         });
     }

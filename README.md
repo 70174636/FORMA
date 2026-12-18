@@ -23,7 +23,7 @@
 
 FORMA lets you turn a photo into an editable surface, inspect its wireframe and combine it with other objects in a 3D scene. You can also start from a cube, sphere or other basic shape.
 
-- **Web studio** — Open the live link and choose **Explore sample** to try the editor without installing anything. Photo relief uses image brightness to set surface height.
+- **Web studio** — Import a JPG, PNG or WebP. U²-Net detects the subject in the browser. The editor estimates thickness from the outline, rounds the edges and mirrors the photo on the back. Use **Edit last cutout** to correct the selection. The first import downloads about 16 MB of runtime and model files. The photo stays on the device.
 - **Windows desktop** — Use the local AI engine with separate model weights to estimate a 3D mesh from a single image. Compare the [input PNG](./demo-input.png) with the [generated mesh](./result.png).
 
 ![FORMA workspace](./home.png)
