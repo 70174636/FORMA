@@ -1508,6 +1508,14 @@ if (loadProjectBtn) {
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {
         const source=cutout.snapshot();
+        if(window.formaAPI.relief){
+            const mesh=window.formaAPI.relief(source,fastMode.checked,el('photoDetail').checked);
+            await loadAIModel(null,mesh);
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+            el('localStatus').textContent='Photo relief · Generated in browser';
+            return;
+        }
         const {pixels,width,height}=source;
         const start=performance.now();
         const {bytes,cached,engine}=await window.formaAPI.local({pixels,width,height,fast:fastMode.checked});
@@ -1589,7 +1597,7 @@ if (loadProjectBtn) {
                 progress.textContent="";
                 setBusy(false);
                 if(selectedImagePath)showTools(true);
-                generateBtn.textContent = 'Generate 3D';
+                generateBtn.textContent = window.formaAPI.relief?'Build relief':'Generate 3D';
             }
         });
     }

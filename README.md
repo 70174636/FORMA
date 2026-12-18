@@ -1,5 +1,9 @@
 # FORMA · AI 3D Studio
 
+**[Launch FORMA in your browser](https://70174636.github.io/FORMA/)** · [Desktop demo video](./FORMA-demo.webm)
+
+The web edition supports modeling, the sample scene, project files, GLB and PNG exports. Its photo relief tool converts brightness into surface height locally. Full AI reconstruction requires the desktop engine and separate weights.
+
 A Windows desktop application for creating, editing and exporting 3D scenes. Built with Electron, Three.js and ONNX Runtime.
 
 **[Watch or download the demo video](./FORMA-demo.webm)** · [Input PNG](./demo-input.png) · [Generated mesh preview](./result.png)

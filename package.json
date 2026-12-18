@@ -41,6 +41,7 @@
       "style.css",
       "studio.css",
       "studio.js",
+      "browser.js",
       "modeling.js",
       "renderer.js",
       "local-engine.cjs",
