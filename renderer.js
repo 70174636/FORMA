@@ -1550,7 +1550,7 @@ if (loadProjectBtn) {
     const offline = document.getElementById('offline');
     const automatic = document.getElementById('automatic');
     const fastMode = document.getElementById('fastMode');
-    if(autoMode||window.formaAPI.paired)qualityMode(true);
+    if(autoMode||window.formaAPI.paired)qualityMode(false);
     const progress = document.getElementById('progress');
     window.formaAPI.onStage(label=>{ progress.textContent = label + '...'; });
     async function localMesh() {

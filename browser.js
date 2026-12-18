@@ -87,7 +87,7 @@ if(!window.formaAPI){
         window.formaAPI.paired=true;
         id('engineStatus').textContent='FORMA Web · Windows engine';
         id('localStatus').textContent='TripoSR · This PC';
-        id('qualityNote').textContent='Fast · Fine mesh · Local models';
+        id('qualityNote').textContent='Full precision · Fine mesh';
         document.querySelector('.intro p').textContent='Keep Start-FORMA-Web.cmd open. This tab uses the Windows AI engine on this computer.';
     }
     if(!ai){
