@@ -1,12 +1,27 @@
 # FORMA · AI 3D Studio
 
-**[Launch FORMA in your browser](https://70174636.github.io/FORMA/)** · [Desktop demo video](./FORMA-demo.webm)
+## Project details
 
-The web edition supports modeling, the sample scene, project files, GLB and PNG exports. Its photo relief tool converts brightness into surface height locally. Full AI reconstruction requires the desktop engine and separate weights.
+| Field | Details |
+| --- | --- |
+| **Project Title** | FORMA — AI Image-to-3D Reconstruction and Modeling Studio |
+| **Developer** | Fiza Nadeem |
+| **GitHub Profile** | [github.com/70174636](https://github.com/70174636) |
+| **Repository URL** | [github.com/70174636/FORMA](https://github.com/70174636/FORMA) |
+| **Live Deployed Link** | [https://70174636.github.io/FORMA/](https://70174636.github.io/FORMA/) |
+| **Demo Video** | [Watch the desktop AI workflow](https://70174636.github.io/FORMA/FORMA-demo.webm) · [Download the recording](./FORMA-demo.webm?raw=true) |
+| **Supported Platforms** | Web browsers with WebGL 2 · Windows x64 desktop |
+| **Core Tech Stack** | `JavaScript` · `Three.js` · `Electron` · `Node.js` · `ONNX Runtime` |
+| **File Formats** | Import `JPG`, `PNG`, `WebP` · Save scenes as `.forma` · Export `GLB` and `PNG` |
+| **Verification** | [Run the project checks](#verify-without-ai-weights) · [View test code](./verify.cjs) |
+| **Status** | Web studio live on GitHub Pages · Desktop scene and video checks passed |
 
-A Windows desktop application for creating, editing and exporting 3D scenes. Built with Electron, Three.js and ONNX Runtime.
+## Why FORMA?
 
-**[Watch or download the demo video](./FORMA-demo.webm)** · [Input PNG](./demo-input.png) · [Generated mesh preview](./result.png)
+FORMA lets you turn a photo into an editable surface, inspect its wireframe and combine it with other objects in a 3D scene. You can also start from a cube, sphere or other basic shape.
+
+- **Web studio** — Open the live link and choose **Explore sample** to try the editor without installing anything. Photo relief uses image brightness to set surface height.
+- **Windows desktop** — Use the local AI engine with separate model weights to estimate a 3D mesh from a single image. Compare the [input PNG](./demo-input.png) with the [generated mesh](./result.png).
 
 ![FORMA workspace](./home.png)
 
