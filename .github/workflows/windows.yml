@@ -26,7 +26,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Model download failed' }
           if ((Get-FileHash $file).Hash -ne '9E030D7D0A9D3D4C5237B673ABAF61025BFBF3F6E2CBF493AD998A1FE3B12C7A') { throw 'Unexpected model digest' }
           node docs/check-tripo.cjs $file
-      - run: npm run build -- --x64 --publish never -c.compression=normal
+      - run: npm run build -- --x64 --publish never
       - name: Verify packaged files and installer
         shell: pwsh
         run: |
@@ -38,6 +38,16 @@ jobs:
           }
           $installer = Get-Item dist/FORMA-Setup-1.0.0.exe
           if ($installer.Length -lt 1GB -or $installer.Length -ge 2GB) { throw 'Unexpected installer size' }
+          $destination = Join-Path $env:RUNNER_TEMP 'FormaInstall'
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList '/S',"/D=$destination" -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'Setup failed' }
+          $installed = Join-Path $destination 'resources/app'
+          if (!(Test-Path "$installed/main.js")) { throw 'Application missing after setup' }
+          if ((Get-FileHash "$installed/engine/image_to_triplanes.onnx").Hash -ne (Get-FileHash "engine/image_to_triplanes.onnx").Hash) { throw 'Installed encoder is damaged' }
+          Push-Location $installed
+          node -e "require('onnxruntime-node');require('isosurface');console.log('Installed inference modules loaded')"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed runtime failed' }
+          Pop-Location
           "$((Get-FileHash $installer).Hash)  $($installer.Name)" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - name: Publish Windows release
         env:
