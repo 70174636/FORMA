@@ -1513,6 +1513,9 @@ if (loadProjectBtn) {
         if(window.formaAPI.volume){
             const mesh=window.formaAPI.volume(source,fastMode.checked,el('photoDetail').checked);
             await loadAIModel(null,mesh);
+            const distance=camera.position.distanceTo(controls.target);
+            camera.position.set(.62,.24,1).setLength(distance).add(controls.target);
+            controls.update();
             mesh.geometry.dispose();
             mesh.material.dispose();
             el('localStatus').textContent='3D mesh · Estimated depth';

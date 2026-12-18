@@ -64,7 +64,7 @@ export async function segment({pixels,width:w,height:h}){
     return {bytes};
 }
 
-export function buildVolume({pixels,width:w,height:h},fast,textured){
+export function buildVolume({pixels,width:w,height:h,photo},fast,textured,profile='natural',thickness=1){
     let left=w,top=h,right=-1,bottom=-1;
     for(let i=0;i<w*h;i++)if(pixels[i*4+3]>=128){
         const x=i%w,y=Math.floor(i/w);
@@ -72,7 +72,7 @@ export function buildVolume({pixels,width:w,height:h},fast,textured){
     }
     const width=right-left+1,height=bottom-top+1,span=Math.max(width,height);
     if(width<3||height<3)throw Error('Restore more of the object first.');
-    const scale=Math.min(1,(fast?112:222)/span);
+    const scale=Math.min(1,(fast?128:288)/span);
     const nx=Math.max(4,Math.round(width*scale)),ny=Math.max(4,Math.round(height*scale));
     const stride=nx+2,n=stride*(ny+2);
     const dist=new Float32Array(n),luma=new Float32Array(n),source=new Int32Array(n);
@@ -92,10 +92,30 @@ export function buildVolume({pixels,width:w,height:h},fast,textured){
         dist[k]=Math.min(dist[k],1+dist[k-dir],1+dist[up],1.414+dist[up-1],1.414+dist[up+1]);
     }
     const depth=new Float32Array(n),pos=[],uv=[],faces=[],indices=new Int32Array(n).fill(-1);
-    const radius=Math.min(nx,ny)*.16,unit=2/Math.max(nx,ny);
+    // Size the cross-section from the body, so a long handle or strap
+    // cannot determine the thickness of the entire object.
+    let core=1;
+    for(const d of dist)core=Math.max(core,d);
+    const unit=2/Math.max(nx,ny);
+    if(profile==='auto'){
+        let count=0,disagreement=0;
+        for(let y=1;y<=ny;y++)for(let x=1;x<=nx;x++){
+            const inside=dist[y*stride+x]>0;
+            const ellipse=((2*x-1)/nx-1)**2+((2*y-1)/ny-1)**2<=1;
+            if(inside)count++;
+            if(inside!==ellipse)disagreement++;
+        }
+        profile=count>.93*nx*ny?'box':disagreement<.07*nx*ny?'round':'natural';
+    }
+    const [radius,halfDepth]={
+        natural:[core*.88,core*.52],round:[core,core],
+        box:[core*.14,core*.38],thin:[core*.08,core*.08]
+    }[profile];
     for(let k=0;k<n;k++)if(dist[k]){
         const t=Math.min(1,(dist[k]-.65)/radius);
-        depth[k]=unit*radius*Math.sqrt(t*(2-t))*(.79+.21*luma[k]);
+        // Dark fabrics should have the same volume as light fabrics.
+        const detail=profile==='natural'?1+.045*(luma[k]-.5):1;
+        depth[k]=unit*halfDepth*thickness*Math.sqrt(t*(2-t))*detail;
     }
     const neighbors=[-1,1,-stride,stride];
     for(let pass=0;pass<6;pass++){
@@ -120,7 +140,7 @@ export function buildVolume({pixels,width:w,height:h},fast,textured){
         }
         const i=source[sample];
         const v=indices[k]=pos.length/3;
-        for(const d of [z,-.82*z]){
+        for(const d of [z,-z]){
             pos.push(d,((x-.5)/nx-.5)*2*width/span,(.5-(y-.5)/ny)*2*height/span);
             uv.push((i%w+.5)/w,1-(Math.floor(i/w)+.5)/h);
         }
@@ -152,12 +172,14 @@ export function buildVolume({pixels,width:w,height:h},fast,textured){
     geo.setIndex(faces);geo.computeVertexNormals();
     let map=null;
     if(textured){
-        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-        const data=new Uint8ClampedArray(pixels);
-        for(let i=3;i<data.length;i+=4)data[i]=255;
-        canvas.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
-        map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
-        map.generateMipmaps=false;map.minFilter=THREE.LinearFilter;
+        // Snapshot independently: clearing the cutout resets the photo canvas.
+        const canvas=document.createElement('canvas');
+        canvas.width=photo?.width||w;canvas.height=photo?.height||h;
+        const ctx=canvas.getContext('2d');
+        if(photo)ctx.drawImage(photo,0,0);
+        else ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels),w,h),0,0);
+        map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+        map.minFilter=THREE.LinearMipmapLinearFilter;
     }
     return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map,roughness:.86,side:THREE.DoubleSide}));
 }
