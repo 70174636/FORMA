@@ -48,6 +48,7 @@
       "renderer.js",
       "local-engine.cjs",
       "mesh.glb",
+      "FORMA-demo.webm",
       "vendor/**/*",
       "node_modules/three/build/**/*",
       "!node_modules/onnxruntime-node/bin/napi-v6/linux/**/*",

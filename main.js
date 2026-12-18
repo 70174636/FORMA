@@ -325,6 +325,7 @@ ipcMain.handle('forma:local', async (event, {pixels,width,height,fast=false,mask
     if (!(pixels instanceof Uint8Array) || ![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=1024)
         || pixels.length!==width*height*4) throw Error('Invalid photo dimensions.');
     const dir = path.join(process.env.LOCALAPPDATA,'FORMA-Models');
+    const bundled = path.join(__dirname,'engine');
     const accelerated = fast && (await fs.stat(path.join(dir,'tripo-int8.onnx')).catch(()=>null))?.size===436997182;
     const engine = maskOnly ? (fast?'mask':'maskHQ') : accelerated ? 'fast' : 'original';
     const id = createHash('sha256').update(engine+':'+width+'x'+height+':').update(pixels).digest('hex');
@@ -332,7 +333,8 @@ ipcMain.handle('forma:local', async (event, {pixels,width,height,fast=false,mask
     const model = accelerated ? {'tripo-int8.onnx':436997182} : {'image_to_triplanes.onnx':1678054860};
     for(const [file,bytes] of Object.entries({...model,'mlp.onnx':173545,'u2netp.onnx':4574861})){
         const info = await fs.stat(path.join(dir,file)).catch(()=>null);
-        if(info?.size!==bytes) throw Error('Offline model missing: '+file+'. Restore the FORMA-Models folder.');
+        if(info?.size!==bytes && (await fs.stat(path.join(bundled,file)).catch(()=>null))?.size!==bytes)
+            throw Error('Offline model missing: '+file+'. Install the full Windows release or restore the FORMA-Models folder.');
     }
     if (localJob) throw Error('A local generation is already running.');
     return new Promise((resolve,reject)=>{

@@ -4,7 +4,13 @@ const { surfaceNets } = require('isosurface');
 const path = require('path');
 const dir = path.join(process.env.LOCALAPPDATA, 'FORMA-Models');
 const tensor = (data, dims) => new ort.Tensor('float32', data, dims);
-const session = name => ort.InferenceSession.create(path.join(dir, name + '.onnx'), {
+const sizes={'image_to_triplanes':1678054860,mlp:173545,u2netp:4574861};
+function modelPath(name){
+    const external=path.join(dir,name+'.onnx');
+    if(!sizes[name]||fs.statSync(external,{throwIfNoEntry:false})?.size===sizes[name])return external;
+    return path.join(__dirname,'engine',name+'.onnx');
+}
+const session = name => ort.InferenceSession.create(modelPath(name), {
     intraOpNumThreads: 4, interOpNumThreads: 1, executionMode: 'sequential',
     enableCpuMemArena: false, enableMemPattern: false, graphOptimizationLevel: name==='tripo-int8'?'all':'basic',
     extra: {session: {disable_prepacking: '1'}}
