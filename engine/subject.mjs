@@ -38,14 +38,19 @@ export async function segment({pixels,width:w,height:h,ort,weights,high=false}){
         // Color-distance fallback for photos taken against a uniform backdrop.
         const colors=[];
         for(let k=0;k<32;k++){
-            const x=Math.floor(w*(k+.5)/32),y=Math.floor(h*(k+.5)/32);
-            for(const j of [x,x+w*(h-1),y*w,y*w+w-1])colors.push(j*4);
+            const x=Math.floor(w*(.05+.9*(k+.5)/32)),y=Math.floor(h*(.05+.9*(k+.5)/32));
+            // Sample inside screenshot frames so dark borders don't erase dark details.
+            for(const inset of [.045,.075]){
+                const a=Math.floor(w*inset),b=Math.floor(h*inset);
+                for(const j of [x+w*b,x+w*(h-1-b),y*w+a,y*w+w-1-a])colors.push(j*4);
+            }
         }
         for(let i=0;i<w*h;i++){
             let count=0;
             for(const j of colors){
                 const diff=Math.abs(pixels[4*i]-pixels[j])+Math.abs(pixels[4*i+1]-pixels[j+1])+Math.abs(pixels[4*i+2]-pixels[j+2]);
-                if(diff<85&&++count===4)break;
+                const chroma=Math.abs((pixels[4*i]-pixels[4*i+2])-(pixels[j]-pixels[j+2]));
+                if(diff<88&&chroma<32&&++count===4)break;
             }
             bytes[i]=count>=4?0:255;
         }
