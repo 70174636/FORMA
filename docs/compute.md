@@ -32,7 +32,11 @@ For the updated Windows chair run, the subprocess reported encoder ready at 13.5
 
 The final run paused rendering under the image preview. Each photo triggered one mask request and one mesh request. The earlier and final Windows exports for each input were byte-identical. Fresh JPEG and PNG inputs were read locally. The exported GLBs reloaded separately with one texture each in 410, 259 and 348 ms respectively, including test transport. Run the check with Electron using `docs/verify-glb.cjs` followed by one or more GLB paths.
 
-The Kaggle session reported CUDA available and the new worker reported ready on its internal loopback route. An external readiness check of the old ngrok URL returned ERR_NGROK_3200. The new broker refused the wrong origin with HTTP 403 and returned HTTP 503 while disconnected. A successful GPU upload, generation and binary download on the public site still require an authenticated live ngrok tunnel.
+### First production GPU trial
+
+The Vercel broker refused an incorrect origin with HTTP 403 and returned HTTP 503 while disconnected. With Kaggle CUDA and ngrok running, a fresh shirt upload took 69.24 s to reach the viewport. The cutout took 28.62 s. The mesh request including transfer took 38.19 s. Of those times, 22.93 s and 32.60 s respectively were spent fetching the two binary responses. Three.js independently opened the 4,996,552-byte exported GLB with 133,168 triangles and one texture.
+
+The chair reached the model download but hit the old 45 s response timeout. After an 82-minute gap in the test log, the jacket could not reach the service. The ngrok endpoint returned ERR_NGROK_3200. These trials do not establish a two-minute service guarantee. The updated client allows 180 s for a binary download. The new worker negotiates lossless gzip for masks and models. Restart the setup cell between jobs to pick up a changed worker revision.
 
 ## Backend protocol
 

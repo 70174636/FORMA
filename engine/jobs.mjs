@@ -46,8 +46,14 @@ export async function gpuJob({pixels,width,height,maskOnly},signal,status){
             response=await request(job,{headers,signal},15000);
         }
         status(maskOnly?'Loading cutout':'Loading 3D Model');
-        const file=await request(job+'/result',{headers,signal},45000);
-        const data=await file.arrayBuffer();
+        const file=await request(job+'/result',{headers,signal},180000);
+        let data;
+        try{
+            data=await file.arrayBuffer();
+        }catch(error){
+            signal.throwIfAborted();
+            throw Error(error.name==='TimeoutError'?'GPU download timed out. Check your connection and retry.':'GPU download interrupted. Check your connection and retry.');
+        }
         if(maskOnly&&data.byteLength!==width*height)throw Error('Invalid GPU mask.');
         if(!maskOnly&&(data.byteLength<20||new DataView(data).getUint32(0,true)!==0x46546c67))throw Error('Invalid GPU model.');
         return maskOnly?{bytes:new Uint8Array(data)}:{glb:data,engine:'gpu'};
