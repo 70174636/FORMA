@@ -1,5 +1,5 @@
 """Single-worker Flask service for a private Kaggle session."""
-import hashlib, io, threading, time, logging
+import gzip, hashlib, io, threading, time, logging
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from concurrent.futures import ThreadPoolExecutor
@@ -105,7 +105,12 @@ def create_app(engine, public_key):
             if request.path.endswith("/result"):
                 if job["state"]!="complete":
                     return "",409
-                return Response(job["result"],mimetype="model/gltf-binary" if job["kind"]=="mesh" else "application/octet-stream")
+                payload=job["result"]
+                headers={"Vary":"Accept-Encoding"}
+                if request.accept_encodings["gzip"]>0:
+                    payload=gzip.compress(payload,compresslevel=2)
+                    headers["Content-Encoding"]="gzip"
+                return Response(payload,headers=headers,mimetype="model/gltf-binary" if job["kind"]=="mesh" else "application/octet-stream")
             return jsonify(state=job["state"])
     return app
 

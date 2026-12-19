@@ -47,6 +47,10 @@ class Controls(unittest.TestCase):
             time.sleep(.01)
         self.assertEqual(self.calls,1)
         self.assertEqual(c.get(url+"/result",headers=headers).data,bytes([128])*16)
+        import gzip
+        zipped=c.get(url+"/result",headers={**headers,"Accept-Encoding":"gzip"})
+        self.assertEqual(zipped.headers["Content-Encoding"],"gzip")
+        self.assertEqual(gzip.decompress(zipped.data),bytes([128])*16)
         self.assertEqual(c.delete(url,headers=headers).status_code,204)
         self.assertEqual(c.get(url+"/result",headers=headers).status_code,409)
         self.assertEqual(c.get(url+"/result",headers=self.request_info()[1]).status_code,403)
