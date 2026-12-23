@@ -1,4 +1,5 @@
 name: FORMA GPU startup
+run-name: FORMA GPU ${{ inputs.mode }}
 on:
   workflow_dispatch:
     inputs:

@@ -27,7 +27,20 @@ export async function gpuJob({pixels,width,height,maskOnly},signal,status){
     const digest=await crypto.subtle.digest('SHA-256',await new Blob([kind,png]).arrayBuffer());
     const sha256=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
     status('Checking GPU connection');
-    const auth=await request('/api/compute/',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256})},12000);
+    const broker=wake=>request('/api/compute/',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({sha256,wake})},16000);
+    let auth=await broker(true);
+    if(auth.status===202){
+        const start=performance.now();
+        while(auth.status===202){
+            const elapsed=Math.floor((performance.now()-start)/1000);
+            if(elapsed>=360)throw Error('GPU startup timed out.');
+            status('GPU requested · Waiting for connection · '+elapsed+' s');
+            await new Promise(resolve=>setTimeout(resolve,10000));
+            signal.throwIfAborted();
+            try{auth=await broker(false)}
+            catch(e){if(e.message!==offline)throw e}
+        }
+    }
     const {id,url,ticket}=await auth.json();
     const job=url+'/jobs/'+id;
     const headers={Authorization:'Bearer '+ticket,'ngrok-skip-browser-warning':'1'};
