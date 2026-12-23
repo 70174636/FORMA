@@ -277,7 +277,7 @@ if(!window.formaAPI){
         }
     }
     const baseLocal=api.local;
-    let pending=false;
+    let pending=false, browserFallback=false;
     api.local=async job=>{
         if(pending)throw Error('Generation is already running.');
         pending=true;
@@ -286,6 +286,7 @@ if(!window.formaAPI){
         const announce=message=>{id('progress').textContent=id('localStatus').textContent=message};
         let timer;
         try{
+            if(browserFallback)return await baseLocal({...job,fast:false});
             if(!gpu&&!ai)return await baseLocal(job);
             cancel.disabled=false;
             cancel.addEventListener('click',stop);
@@ -295,6 +296,20 @@ if(!window.formaAPI){
             ctrl.signal.throwIfAborted();
             return result;
         }catch(e){
+            if(gpu&&!ctrl.signal.aborted&&api.webAI&&e.name!=='AbortError'){
+                clearTimeout(timer);
+                cancel.removeEventListener('click',stop);
+                if(!confirm('Cloud reconstruction failed: '+e.message+'\n\nContinue with TripoSR on this device? First use can download up to 1.86 GB and take several minutes. No installation required. Cancel to stop.')){
+                    throw new DOMException('Cancelled','AbortError');
+                }
+                browserFallback=true;
+                api.gpu=false;
+                id('engineStatus').textContent='Browser AI';
+                id('qualityNote').textContent='TripoSR · Browser Quality';
+                document.querySelector('.intro p').textContent='Using browser AI for this session. Reload to retry the cloud GPU.';
+                announce('Starting browser reconstruction');
+                return await baseLocal({...job,fast:false});
+            }
             const reason=ctrl.signal.aborted?ctrl.signal.reason:e;
             announce(reason.name==='AbortError'?'Cancelled':reason.message);
             throw reason;

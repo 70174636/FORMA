@@ -8,7 +8,7 @@
   &nbsp; · &nbsp; <a href="#verify-the-project">Verify the project</a>
 </p>
 
-**Try the live demo** — Open [GPU Studio](https://forma-studio-3d.vercel.app/studio/#gpu) and select **Import image**. No account, installation or AI model download is required on your laptop. Use a non-sensitive photo. Images travel through ngrok to the project's Kaggle GPU while the host session is running. If the GPU is offline, [watch the recorded demo](https://70174636.github.io/FORMA/FORMA-demo.webm).
+**Try the live demo** — Open [GPU Studio](https://forma-studio-3d.vercel.app/studio/#gpu) and select **Import image**. No account or installation is required. Use a non-sensitive photo. Images travel through ngrok to the project's Kaggle GPU while the host session is running. If cloud processing fails, choose **OK** to continue with TripoSR in the same tab. Browser processing can download up to 1.86 GB on first use and take several minutes. You can also [watch the recorded demo](https://70174636.github.io/FORMA/FORMA-demo.webm).
 
 # FORMA
 
