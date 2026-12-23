@@ -32,6 +32,18 @@ For the updated Windows chair run, the subprocess reported encoder ready at 13.5
 
 The final run paused rendering under the image preview. Each photo triggered one mask request and one mesh request. The earlier and final Windows exports for each input were byte-identical. Fresh JPEG and PNG inputs were read locally. The exported GLBs reloaded separately with one texture each in 410, 259 and 348 ms respectively, including test transport. Run the check with Electron using `docs/verify-glb.cjs` followed by one or more GLB paths.
 
+### Production retest on 24 December 2026
+
+After the Kaggle worker reached readiness, three consecutive photo drops on the public Vercel GPU route completed in Chromium. Each input created one mask and one mesh job. The two request columns include network transfer and polling. Total time ends when the viewport shows a selectable model.
+
+| Input | Mask (s) | Mesh (s) | Total (s) | Exported triangles |
+|---|---:|---:|---:|---:|
+| Chair | 11.68 | 55.66 | 67.91 | 89,441 |
+| Jacket | 15.91 | 11.15 | 28.17 | 160,715 |
+| Shirt | 9.43 | 15.00 | 25.24 | 133,168 |
+
+All three exports had distinct SHA-256 hashes and reopened independently in Three.js with one texture each. The shirt matched the earlier successful export. No console errors were recorded. The jacket retained its hanger. Model download alone took 39.00 s for the chair. Network conditions varied, so these timings cannot isolate compression gains. Starting the free GPU session took about five additional minutes. Start it before a demonstration.
+
 ### First production GPU trial
 
 The Vercel broker refused an incorrect origin with HTTP 403 and returned HTTP 503 while disconnected. With Kaggle CUDA and ngrok running, a fresh shirt upload took 69.24 s to reach the viewport. The cutout took 28.62 s. The mesh request including transfer took 38.19 s. Of those times, 22.93 s and 32.60 s respectively were spent fetching the two binary responses. Three.js independently opened the 4,996,552-byte exported GLB with 133,168 triangles and one texture.
