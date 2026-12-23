@@ -1,12 +1,14 @@
 [![FORMA — Image to 3D Studio for web and desktop](./docs/cover.svg)](https://forma-studio-3d.vercel.app/)
 
 <p align="center">
-  <strong><a href="https://forma-studio-3d.vercel.app/studio/">Launch Studio</a></strong>
+  <strong><a href="https://forma-studio-3d.vercel.app/studio/#gpu">Launch GPU Studio</a></strong>
   &nbsp; · &nbsp; <strong><a href="https://github.com/70174636/FORMA/releases/download/v1.0.0/FORMA-Setup-1.0.0.exe">Download for Windows x64 (1.70 GB)</a></strong>
   &nbsp; · &nbsp; <a href="https://70174636.github.io/FORMA/FORMA-demo.webm">Watch the demo</a>
   &nbsp; · &nbsp; <a href="./docs/knot.glb?raw=true">Download the 3D model</a>
   &nbsp; · &nbsp; <a href="#verify-the-project">Verify the project</a>
 </p>
+
+**Try the live demo** — Open [GPU Studio](https://forma-studio-3d.vercel.app/studio/#gpu) and select **Import image**. No account, installation or AI model download is required on your laptop. Use a non-sensitive photo. Images travel through ngrok to the project's Kaggle GPU while the host session is running. If the GPU is offline, [watch the recorded demo](https://70174636.github.io/FORMA/FORMA-demo.webm).
 
 # FORMA
 
@@ -40,8 +42,8 @@ This archived example uses the earlier outline-based web editor. The transparent
 | **Contact Email** | [70174636@student.uol.edu.pk](mailto:70174636@student.uol.edu.pk) |
 | **GitHub Profile** | [github.com/70174636](https://github.com/70174636) |
 | **Repository URL** | [github.com/70174636/FORMA](https://github.com/70174636/FORMA) |
-| **Live Deployed Link** | [https://forma-studio-3d.vercel.app](https://forma-studio-3d.vercel.app) |
-| **Web Studio** | [Open the 3D editor](https://forma-studio-3d.vercel.app/studio/) · [GitHub Pages mirror](https://70174636.github.io/FORMA/) |
+| **Live Deployed Link** | [Launch GPU Studio](https://forma-studio-3d.vercel.app/studio/#gpu) |
+| **Browser-only alternatives** | [Local browser processing](https://forma-studio-3d.vercel.app/studio/) · [GitHub Pages mirror](https://70174636.github.io/FORMA/) |
 | **Demo Video** | [Watch the desktop AI workflow](https://70174636.github.io/FORMA/FORMA-demo.webm) · [Download the recording](./FORMA-demo.webm?raw=true) |
 | **Supported Platforms** | Web browsers with WebGL 2 · Windows x64 desktop |
 | **Core Tech Stack** | `JavaScript` · `Three.js` · `Electron` · `Node.js` · `ONNX Runtime` |
